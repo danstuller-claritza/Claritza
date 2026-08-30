@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<title>Claritza — Your in-home DJ & music curator</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand"><h1>Claritza</h1><div class="tagline" id="tagline">Your record collection, with an opinion.</div></div>
+    <div class="badge"><span id="collectionCount">—</span> records</div>
+  </header>
+
+  <main>
+    <section class="screen active" data-screen="home">
+      <h2>What do you want to listen to today?</h2>
+      <div class="sub">Pick two dimensions and touch the map. Claritza will immediately dig out a small crate of contenders.</div>
+      <div class="grid2" style="margin-top:16px">
+        <div class="panel axis-control">
+          <div class="label">Across the map</div>
+          <select class="select" id="axisX" aria-label="Across the map">
+            <option value="familiarity">Familiarity</option>
+            <option value="danceability">Danceability</option>
+            <option value="vintage">Era</option>
+            <option value="warmth">Warmth</option>
+            <option value="eclectic">Standard ↔ Eclectic</option>
+          </select>
+          <div class="direction" id="axisXHelp">Left = Deep cut · Right = Well known</div>
+        </div>
+        <div class="panel axis-control">
+          <div class="label">Up the map</div>
+          <select class="select" id="axisY" aria-label="Up the map">
+            <option value="energy">Energy</option>
+            <option value="danceability">Danceability</option>
+            <option value="familiarity">Familiarity</option>
+            <option value="vintage">Era</option>
+            <option value="warmth">Warmth</option>
+            <option value="eclectic">Standard ↔ Eclectic</option>
+          </select>
+          <div class="direction" id="axisYHelp">Down = Calmer · Up = Energetic</div>
+        </div>
+      </div>
+
+      <div class="mood-map" id="moodMap" aria-label="Interactive record mood map">
+        <div class="map-grid" style="left:25%;top:0;bottom:0;width:1px"></div>
+        <div class="map-grid" style="left:50%;top:0;bottom:0;width:1px"></div>
+        <div class="map-grid" style="left:75%;top:0;bottom:0;width:1px"></div>
+        <div class="map-grid" style="top:25%;left:0;right:0;height:1px"></div>
+        <div class="map-grid" style="top:50%;left:0;right:0;height:1px"></div>
+        <div class="map-grid" style="top:75%;left:0;right:0;height:1px"></div>
+        <div class="axis-chip" id="axisLeft" style="left:8px;top:50%;transform:translateY(-50%)">Deep cut</div>
+        <div class="axis-chip" id="axisRight" style="right:8px;top:50%;transform:translateY(-50%)">Well known</div>
+        <div class="axis-chip" id="axisTop" style="top:8px;left:50%;transform:translateX(-50%)">Energetic</div>
+        <div class="axis-chip" id="axisBottom" style="bottom:8px;left:50%;transform:translateX(-50%)">Calmer</div>
+        <div id="mapRecords"></div>
+        <div class="target" id="moodTarget" style="left:62%;top:36%">♪</div>
+      </div>
+
+      <div class="map-footer">
+        <div><b id="mapPosition">Well known · fairly energetic</b><div class="small muted">Tap or drag anywhere and the contenders change immediately.</div></div>
+        <div class="segmented" aria-label="Number of suggestions">
+          <button class="seg suggestion-count" data-count="5">5</button>
+          <button class="seg suggestion-count active" data-count="7">7</button>
+          <button class="seg suggestion-count" data-count="10">10</button>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <div><h3>Claritza pulled these</h3><div class="small muted" id="curationSub">A custom 7-record crate from this part of the map.</div></div>
+        <button class="btn" id="reshuffle">Reshuffle nearby</button>
+      </div>
+      <div class="carousel" id="contenderCarousel" aria-live="polite"></div>
+      <div class="panel detail" id="contenderDetail"></div>
+
+      <div class="quick-grid">
+        <button class="card quick route" data-route="party"><b>Having a party?</b><p>Use Party Crate to build 5–10 records for the room.</p></button>
+        <button class="card quick route" data-route="collection"><b>Browse collection</b><p>Thumb through everything, a genre, or one specific pod.</p></button>
+        <button class="card quick route" data-route="listening"><b>My Listening</b><p>See what you play, neglect, and rediscover.</p></button>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="party">
+      <h2>Having a party?</h2>
+      <div class="sub">Use Party Crate to build 5–10 records for the room.</div>
+      <div class="party-layout">
+        <div class="panel form-panel">
+          <div class="form-row"><label for="partyVibe">What kind of room?</label>
+            <select id="partyVibe" class="select">
+              <option value="cocktails">Cocktails & conversation</option>
+              <option value="dinner">Dinner with friends</option>
+              <option value="party">Actual party</option>
+              <option value="singalong">Familiar singalong</option>
+              <option value="adventurous">Interesting & adventurous</option>
+            </select>
+          </div>
+          <div class="form-row"><label for="partyCount">Records: <span id="partyCountText">7</span></label><input id="partyCount" type="range" min="5" max="10" value="7"></div>
+          <div class="form-row"><label for="partyEra">Era lean</label><input id="partyEra" type="range" min="0" max="100" value="55"><div class="range-labels"><span>Current</span><span>Balanced</span><span>Vintage</span></div><div class="small muted" id="partyEraText">Mostly balanced, with a slight vintage lean.</div></div>
+          <div class="form-row"><label for="partyStart">Opening energy: <span id="partyStartText">4</span>/10</label><input id="partyStart" type="range" min="1" max="10" value="4"></div>
+          <div class="form-row"><label for="partyEnd">Closing energy: <span id="partyEndText">9</span>/10</label><input id="partyEnd" type="range" min="1" max="10" value="9"></div>
+          <button class="btn primary" style="width:100%;margin-top:18px" id="buildParty">Build my Party Crate</button>
+        </div>
+        <div>
+          <div class="section-head" style="margin-top:0"><div><h3>Playing order</h3><div class="small muted" id="partySummary">Claritza will build an energy arc through the room.</div></div></div>
+          <div class="sequence" id="partySequence" style="margin-top:10px"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="collection">
+      <h2>Browse the collection</h2>
+      <div class="sub">Open the crate and flip through everything, or narrow it by genre, pod/folder, year, artist or title.</div>
+      <div class="collection-tools">
+        <input class="input" id="collectionSearch" placeholder="Search artist or album">
+        <select class="select" id="genreFilter"><option value="">All genres</option></select>
+        <select class="select" id="folderFilter"><option value="">All pods / folders</option></select>
+        <select class="select" id="sortCollection">
+          <option value="artist">Sort: Artist</option><option value="added">Sort: Date added</option><option value="year">Sort: Year</option>
+        </select>
+      </div>
+      <div class="collection-layout">
+        <div>
+          <div class="section-head" style="margin-top:0"><div><h3>The crate</h3><div class="small muted">Swipe up to dig deeper · swipe down to go back.</div></div><div class="small" id="crateCounter"></div></div>
+          <div class="crate panel" id="collectionCrate"></div>
+          <div class="panel collection-detail" id="collectionDetail"></div>
+          <div class="crate-controls"><button class="btn" id="cratePrev">↓ Previous</button><button class="btn" id="crateNext">Next ↑</button></div>
+        </div>
+        <aside class="panel results-list" id="collectionList"></aside>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="listening">
+      <h2>My Listening</h2>
+      <div class="sub">The collection as you actually use it — what gets played, what gets ignored, and what deserves another spin.</div>
+      <div class="stats">
+        <div class="panel stat"><div class="l">Listens logged</div><div class="n" id="statListens">0</div></div>
+        <div class="panel stat"><div class="l">Records played</div><div class="n" id="statUnique">0</div></div>
+        <div class="panel stat"><div class="l">New & unplayed</div><div class="n" id="statNew">0</div></div>
+        <div class="panel stat"><div class="l">Collection</div><div class="n" id="statCollection">584</div></div>
+      </div>
+      <div class="listen-layout">
+        <div class="panel list-panel"><h3>Recent listens</h3><div id="recentListens" style="margin-top:8px"></div></div>
+        <div class="panel list-panel"><h3>Claritza thinks you forgot about…</h3><div class="small muted">Older additions with few or no logged spins rise here.</div><div id="rediscover" style="margin-top:8px"></div></div>
+      </div>
+      <div class="panel list-panel" style="margin-top:12px">
+        <h3>Log a listen</h3>
+        <div class="grid2" style="margin-top:10px"><select id="listenSelect" class="select"></select><button class="btn primary" id="logListenSelected">I played this</button></div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="settings">
+      <h2>Settings & test tools</h2>
+      <div class="sub">This build keeps Claritza-specific data on this device. Your Discogs CSV remains the collection source.</div>
+      <div class="settings-grid">
+        <div class="panel settings-card"><h3>Starter music profiles</h3><p>Danceability, familiarity, warmth and eclecticness are starter estimates, not Discogs facts. Tap “Tune Claritza” on any record to correct them as you test.</p><div class="notice">This is deliberate: the app should learn your collection rather than hide subjective scores behind a black box.</div></div>
+        <div class="panel settings-card"><h3>Update the collection</h3><p>Import a newer Discogs CSV later. Claritza will keep your local listening history and profile edits when release IDs match.</p><input class="input" type="file" id="csvImport" accept=".csv,text/csv"><div class="small muted" id="importStatus" style="margin-top:7px"></div></div>
+        <div class="panel settings-card"><h3>Back up your Claritza data</h3><p>Export listening history and any profile edits so you can move them to another device.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="exportData">Export backup</button><label class="btn" style="display:inline-flex;align-items:center">Import backup<input type="file" id="backupImport" accept=".json" hidden></label></div></div>
+        <div class="panel settings-card"><h3>Discogs artwork & metadata</h3><p>The next build can enrich exact release IDs with Discogs cover art, genres and styles. For a public version, that should use a small backend/auth flow rather than embedding a private API token in browser code.</p><button class="btn" disabled>Discogs enrichment — next</button></div>
+      </div>
+      <div class="panel settings-card" style="margin-top:12px"><h3>Reset local test data</h3><p>This clears listening history and your score/profile edits on this device. It does not touch Discogs.</p><button class="btn danger" id="resetLocal">Reset local Claritza data</button></div>
+    </section>
+  </main>
+</div>
+
+<nav class="bottom-nav" aria-label="Main navigation"><div class="nav-inner">
+  <button class="navbtn active route" data-route="home">Home</button>
+  <button class="navbtn route" data-route="party">Party</button>
+  <button class="navbtn route" data-route="collection">Collection</button>
+  <button class="navbtn route" data-route="listening">Listening</button>
+  <button class="navbtn route" data-route="settings">Settings</button>
+</div></nav>
+
+<div class="modal-wrap" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <div class="detail-top"><div><div class="tiny muted">TUNE CLARITZA</div><h3 id="modalTitle">Record profile</h3><div class="small muted" id="modalSubtitle"></div></div><button class="btn" id="closeModal">Close</button></div>
+    <div class="form-row"><label for="editGenre">Genre</label><select id="editGenre" class="select"></select></div>
+    <div class="slider-grid" style="margin-top:14px">
+      <label>Familiarity <span id="editFamiliarityText"></span><input id="editFamiliarity" type="range" min="1" max="10" step=".5"></label>
+      <label>Energy <span id="editEnergyText"></span><input id="editEnergy" type="range" min="1" max="10" step=".5"></label>
+      <label>Danceability <span id="editDanceabilityText"></span><input id="editDanceability" type="range" min="1" max="10" step=".5"></label>
+      <label>Warmth <span id="editWarmthText"></span><input id="editWarmth" type="range" min="1" max="10" step=".5"></label>
+      <label>Vintage <span id="editVintageText"></span><input id="editVintage" type="range" min="1" max="10" step=".5"></label>
+      <label>Standard ↔ Eclectic <span id="editEclecticText"></span><input id="editEclectic" type="range" min="1" max="10" step=".5"></label>
+    </div>
+    <div class="form-row"><label for="editHeadsUp">Optional “Heads up” note</label><textarea id="editHeadsUp" class="textarea" placeholder="e.g., Not typical jazz — dense, electric and intentionally abrasive."></textarea></div>
+    <div class="form-row"><label for="editCoverUrl">Optional cover image URL</label><input id="editCoverUrl" class="input" placeholder="https://…"></div>
+    <button class="btn primary" id="saveProfile" style="width:100%;margin-top:14px">Save profile</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(async function bootClaritza(){
+  try {
+    const response = await fetch('./collection.json', {cache: 'no-store'});
+    if (!response.ok) throw new Error('Collection failed to load');
+    window.CLARITZA_COLLECTION = await response.json();
+    const script = document.createElement('script');
+    script.src = 'app.js';
+    script.defer = true;
+    document.body.appendChild(script);
+  } catch (error) {
+    const app = document.getElementById('app');
+    if (app) app.innerHTML = '<main style="max-width:720px;margin:60px auto;padding:24px;font-family:system-ui"><h1>Claritza</h1><p>I could not load <code>collection.json</code>. Make sure all of the GitHub-ready files were uploaded to the same repository folder, then reload.</p></main>';
+    console.error(error);
+  }
+})();
+</script>
+</body>
+</html>
