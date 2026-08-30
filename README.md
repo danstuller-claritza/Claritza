@@ -46,3 +46,17 @@ After committing them, the repository is ready to connect to Vercel as a plain s
 - Live preview tray directly below the mood map so current contenders remain visible while exploring
 - Album cover rendering improvements: if a cover URL exists it is shown throughout the app; otherwise Claritza uses a styled sleeve fallback
 
+
+
+## v0.3
+
+- Holiday filtering now changes the matrix itself: Exclude removes holiday records from the map; Holiday only shows only holiday records; Mix it in shows both.
+- Holiday recognition uses a broader safe keyword set and each record now has an Auto / Holiday / Not holiday override in Tune Claritza.
+- Added secure Discogs cover-art integration through `/api/discogs-covers.js`. Add a Vercel environment variable named `DISCOGS_TOKEN`, then redeploy. The app will retrieve the signed-in Discogs user's collection in pages and cache cover URLs locally for 24 hours.
+- Cover art is tied to exact Discogs release IDs already present in Claritza.
+
+
+## v0.3.1 logo swap
+
+- Replaced the temporary app icon/header logo with the uploaded orange Claritza logo asset.
+- The same logo now appears in the app header, Apple touch icon, and PWA manifest icons.

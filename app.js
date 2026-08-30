@@ -10,7 +10,9 @@
     profileEdits: 'claritza_profile_edits_v01',
     importedCollection: 'claritza_imported_collection_v01',
     recentSuggestions: 'claritza_recent_suggestions_v01',
-    holidayMode: 'claritza_holiday_mode_v02'
+    holidayMode: 'claritza_holiday_mode_v02',
+    discogsMeta: 'claritza_discogs_meta_v03',
+    discogsMetaAt: 'claritza_discogs_meta_at_v03'
   };
 
   const axisMeta = {
@@ -55,7 +57,8 @@
   let listenState = safeGet(STORAGE.listening, {events:[], counts:{}});
   let recentSuggestions = safeGet(STORAGE.recentSuggestions, []);
   let holidayMode = safeGet(STORAGE.holidayMode, 'exclude');
-  let collection = applyEdits(Array.isArray(imported) && imported.length ? imported : BASE_COLLECTION).map(enrichRecord);
+  let discogsMeta = safeGet(STORAGE.discogsMeta, {});
+  let collection = buildCollection(Array.isArray(imported) && imported.length ? imported : BASE_COLLECTION);
 
   let currentScreen = 'home';
   let moodX = 62, moodY = 64, suggestionCount = 7, nonce = 1;
@@ -77,13 +80,36 @@
   }
   function score(r,k){ return clamp(r?.scores?.[k] ?? 5.5); }
 
+  const HOLIDAY_AUTO_RE = /\b(christmas|holiday|xmas|no[eë]l|yuletide|santa|mistletoe|carols?|jingle\s+bells?|silent\s+night|season['’]?s\s+greetings|winter\s+wonderland)\b/i;
+  function autoHolidayRecord(r){
+    const text=`${String(r?.artist||'')} ${String(r?.title||'')}`;
+    return HOLIDAY_AUTO_RE.test(text);
+  }
   function isHolidayRecord(r){
-    return !!(r && (r.isHoliday || /\b(christmas|holiday|xmas|noel)\b/i.test(String(r.title||''))));
+    if(r?.holiday_override==='yes') return true;
+    if(r?.holiday_override==='no') return false;
+    return autoHolidayRecord(r);
   }
   function enrichRecord(r){
     const copy=structuredCloneSafe(r);
     copy.isHoliday = isHolidayRecord(copy);
     return copy;
+  }
+  function applyDiscogsMeta(list){
+    return list.map(r=>{
+      const copy=structuredCloneSafe(r);
+      const meta=discogsMeta[idKey(copy)];
+      if(meta){
+        if(!copy.cover_url && meta.cover_url) copy.cover_url=meta.cover_url;
+        copy.discogs_thumb=meta.thumb||'';
+        copy.discogs_styles=Array.isArray(meta.styles)?meta.styles:[];
+        copy.discogs_genres=Array.isArray(meta.genres)?meta.genres:[];
+      }
+      return copy;
+    });
+  }
+  function buildCollection(base){
+    return applyDiscogsMeta(applyEdits(base).map(enrichRecord));
   }
   function getHolidayPool(list=collection){
     if(holidayMode==='only') return list.filter(r=>r.isHoliday);
@@ -91,14 +117,16 @@
     return list.slice();
   }
   function holidayHelpText(){
-    if(holidayMode==='only') return 'Only holiday records are eligible right now.';
-    if(holidayMode==='mix') return 'Holiday records can appear if they fit the mood.';
-    return 'Exclude holiday records unless you explicitly want them.';
+    const count=collection.filter(r=>r.isHoliday).length;
+    if(holidayMode==='only') return `Showing only the ${count} records Claritza currently recognizes as holiday music.`;
+    if(holidayMode==='mix') return `${count} holiday records can appear if they fit the mood.`;
+    return `Keeping ${count} holiday records out of the mix.`;
   }
   function syncHolidayControls(){
     $$('.holiday-mode').forEach(btn=>btn.classList.toggle('active', btn.dataset.holiday===holidayMode));
     const help=$('#holidayHelp'); if(help) help.textContent=holidayHelpText();
     const party=$('#partyHolidaySummary'); if(party) party.textContent=holidayHelpText();
+    const q=$('#homeQuestion'); if(q) q.textContent=holidayMode==='only'?'What kind of holiday are we having?':'What do you want to listen to today?';
   }
   function setHolidayMode(mode){
     holidayMode = mode;
@@ -110,28 +138,29 @@
     refreshCollectionView();
   }
 
-
-  function applyEdits(list) {
-    return list.map(r => {
-      const e=profileEdits[idKey(r)];
-      if(!e) return structuredCloneSafe(r);
-      const copy=structuredCloneSafe(r);
-      if(e.genre) copy.genre=e.genre;
-      if(e.scores) copy.scores={...copy.scores,...e.scores};
-      if(typeof e.heads_up==='string') copy.heads_up=e.heads_up;
-      if(typeof e.cover_url==='string') copy.cover_url=e.cover_url;
-      copy.profile_source='user tuned';
-      return copy;
-    });
-  }
-  function structuredCloneSafe(o){ return JSON.parse(JSON.stringify(o)); }
-
-  function recordCover(r, cls='cover') {
-    const h=hFor(r);
-    if(r.cover_url) {
-      return `<div class="${cls}" style="--h:${h}"><img src="${escapeHtml(r.cover_url)}" alt="Cover of ${escapeHtml(r.title)} by ${escapeHtml(r.artist)}" onerror="this.parentNode.innerHTML='<div class=&quot;cover-fallback&quot;><div class=&quot;a&quot;>${escapeHtml(r.artist)}</div><div class=&quot;t&quot;>${escapeHtml(r.title)}</div><div class=&quot;y&quot;>${r.year||''}</div></div>'"></div>`;
+  async function loadDiscogsMetadata(force=false){
+    const status=$('#discogsStatus');
+    const last=Number(safeGet(STORAGE.discogsMetaAt, 0))||0;
+    if(!force && Object.keys(discogsMeta).length && Date.now()-last < 24*60*60*1000){
+      if(status) status.textContent=`${Object.keys(discogsMeta).length} cover records cached on this device.`;
+      return;
     }
-    return `<div class="${cls}" style="--h:${h}"><div class="cover-fallback"><div class="a">${escapeHtml(r.artist)}</div><div class="t">${escapeHtml(r.title)}</div><div class="y">${r.year||''}</div></div></div>`;
+    if(status) status.textContent='Loading exact Discogs cover art…';
+    try{
+      const resp=await fetch('/api/discogs-covers',{cache:'no-store'});
+      const data=await resp.json().catch(()=>({}));
+      if(!resp.ok) throw new Error(data.error||`HTTP ${resp.status}`);
+      discogsMeta=data.covers||{};
+      safeSet(STORAGE.discogsMeta,discogsMeta);
+      safeSet(STORAGE.discogsMetaAt,Date.now());
+      collection=buildCollection(Array.isArray(imported)&&imported.length?imported:BASE_COLLECTION);
+      populateFilters(); syncHolidayControls(); nonce++; generateContenders(); refreshCollectionView(); renderListening(); buildParty();
+      if(status) status.textContent=`Loaded cover art for ${Object.keys(discogsMeta).length} records${data.username?` from @${data.username}`:''}.`;
+    }catch(err){
+      if(status) status.textContent=String(err.message||err).includes('DISCOGS_TOKEN')
+        ? 'Cover art is ready; add DISCOGS_TOKEN in Vercel to connect it.'
+        : `Cover art connection failed: ${err.message||err}`;
+    }
   }
 
   function toast(msg){
@@ -182,8 +211,9 @@
     const root=$('#mapRecords'); if(!root) return;
     const ax=$('#axisX').value, ay=$('#axisY').value;
     const contenderIds=new Set(contenders.map(idKey));
+    const mapCollection=getHolidayPool(collection);
     const frag=document.createDocumentFragment();
-    collection.forEach(r=>{
+    mapCollection.forEach(r=>{
       const x=recordMapPosition(r,ax,0.0113);
       const y=100-recordMapPosition(r,ay,0.0177);
       const d=Math.hypot(x-moodX,y-(100-moodY));
@@ -201,6 +231,10 @@
       frag.appendChild(b);
     });
     root.replaceChildren(frag);
+    const map=$('#moodMap');
+    let count=map.querySelector('.map-filter-count');
+    if(!count){ count=document.createElement('div'); count.className='map-filter-count'; map.appendChild(count); }
+    count.textContent=`${mapCollection.length} on map`;
   }
 
   function targetScores(){
@@ -546,7 +580,7 @@
       const id='edit'+name, key=name.toLowerCase();
       $('#'+id).value=score(r,key); $('#'+id+'Text').textContent=score(r,key);
     });
-    $('#editHeadsUp').value=r.heads_up||''; $('#editCoverUrl').value=r.cover_url||'';
+    $('#editHeadsUp').value=r.heads_up||''; $('#editCoverUrl').value=r.cover_url||''; $('#editHoliday').value=r.holiday_override||'auto';
     $('#profileModal').classList.add('open');
   }
   function closeProfileModal(){ $('#profileModal').classList.remove('open'); editingRecordId=null; }
@@ -555,9 +589,9 @@
     const r=collection.find(x=>idKey(x)===editingRecordId); if(!r) return;
     const scores={};
     ['Familiarity','Energy','Danceability','Warmth','Vintage','Eclectic'].forEach(name=>scores[name.toLowerCase()]=Number($('#edit'+name).value));
-    profileEdits[editingRecordId]={genre:$('#editGenre').value,scores,heads_up:$('#editHeadsUp').value.trim(),cover_url:$('#editCoverUrl').value.trim()};
+    profileEdits[editingRecordId]={genre:$('#editGenre').value,scores,heads_up:$('#editHeadsUp').value.trim(),cover_url:$('#editCoverUrl').value.trim(),holiday_override:$('#editHoliday').value};
     safeSet(STORAGE.profileEdits,profileEdits);
-    collection=applyEdits(Array.isArray(imported)&&imported.length?imported:BASE_COLLECTION).map(enrichRecord);
+    collection=buildCollection(Array.isArray(imported)&&imported.length?imported:BASE_COLLECTION);
     selectedContender=collection.find(x=>idKey(x)===editingRecordId)||selectedContender;
     closeProfileModal(); populateFilters(); generateContenders(); refreshCollectionView(); renderListening();
     toast('Claritza profile saved');
@@ -631,7 +665,7 @@
     if(!confirm('Clear Claritza listening history and all profile edits on this device? Your Discogs collection will not be changed.')) return;
     Object.values(STORAGE).forEach(k=>{try{localStorage.removeItem(k)}catch{}});
     profileEdits={};listenState={events:[],counts:{}};imported=null;recentSuggestions=[];
-    collection=applyEdits(BASE_COLLECTION).map(enrichRecord);populateFilters();syncHolidayControls();generateContenders();refreshCollectionView();renderListening();
+    collection=buildCollection(BASE_COLLECTION);populateFilters();syncHolidayControls();generateContenders();refreshCollectionView();renderListening();
     toast('Local Claritza data reset');
   }
 
@@ -682,7 +716,7 @@
           const o=JSON.parse(reader.result);
           if(o.listening)listenState=o.listening;if(o.profileEdits)profileEdits=o.profileEdits;
           safeSet(STORAGE.listening,listenState);safeSet(STORAGE.profileEdits,profileEdits);
-          collection=applyEdits(Array.isArray(imported)&&imported.length?imported:BASE_COLLECTION).map(enrichRecord);populateFilters();generateContenders();renderListening();toast('Backup imported');
+          collection=buildCollection(Array.isArray(imported)&&imported.length?imported:BASE_COLLECTION);populateFilters();generateContenders();renderListening();toast('Backup imported');
         }catch{toast('Could not read that backup');}
       };reader.readAsText(file);
     });
@@ -695,13 +729,14 @@
           if(!rows.length||!('release_id' in rows[0]))throw new Error('Not a Discogs collection CSV');
           imported=rows.map(starterFromCSV);
           safeSet(STORAGE.importedCollection,imported);
-          collection=applyEdits(imported).map(enrichRecord);populateFilters();syncHolidayControls();nonce++;generateContenders();refreshCollectionView();renderListening();
+          collection=buildCollection(imported);populateFilters();syncHolidayControls();nonce++;generateContenders();refreshCollectionView();renderListening();
           $('#importStatus').textContent=`Imported ${collection.length} records. Starter scores for newly imported records will need tuning/enrichment.`;
           toast('Collection updated');
         }catch(err){$('#importStatus').textContent='Could not import this CSV. Use a Discogs collection export.';}
       };reader.readAsText(file);
     });
     $('#resetLocal').addEventListener('click',resetLocal);
+    $('#refreshDiscogsArt')?.addEventListener('click',()=>loadDiscogsMetadata(true));
 
     window.addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('#profileModal').classList.contains('open'))closeProfileModal(); });
   }
@@ -709,7 +744,7 @@
   function init(){
     $('#collectionCount').textContent=collection.length;
     populateFilters(); updateAxisCopy(); syncTarget(); wireEvents(); rotateTagline(); syncHolidayControls();
-    generateContenders(); refreshCollectionView(); renderListening(); partyEraText(); buildParty();
+    generateContenders(); refreshCollectionView(); renderListening(); partyEraText(); buildParty(); loadDiscogsMetadata(false);
 
     if('serviceWorker' in navigator && location.protocol.startsWith('http')){
       navigator.serviceWorker.register('sw.js').catch(()=>{});

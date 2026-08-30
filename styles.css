@@ -137,3 +137,6 @@ h3{margin:0;font-size:21px;letter-spacing:-.015em}
   .mood-map{min-height:298px}
   .map-record{width:16px;height:16px}.map-record.contender{width:22px;height:22px}
 }
+
+.map-filter-count{position:absolute;z-index:7;left:10px;top:10px;border:1px solid rgba(255,255,255,.14);background:rgba(18,21,27,.78);backdrop-filter:blur(8px);border-radius:999px;padding:4px 7px;font-size:9px;font-weight:800;color:var(--muted);pointer-events:none}
+.discogs-credit{font-size:9px;color:var(--muted);margin-top:3px}
