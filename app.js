@@ -52,6 +52,8 @@
     try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
   }
 
+  const HOLIDAY_AUTO_RE = /\b(christmas|holiday|xmas|no[eë]l|yuletide|santa|mistletoe|carols?|jingle\s+bells?|silent\s+night|season['’]?s\s+greetings|winter\s+wonderland)\b/i;
+
   let imported = safeGet(STORAGE.importedCollection, null);
   let profileEdits = safeGet(STORAGE.profileEdits, {});
   let listenState = safeGet(STORAGE.listening, {events:[], counts:{}});
@@ -80,9 +82,9 @@
   }
   function score(r,k){ return clamp(r?.scores?.[k] ?? 5.5); }
 
-  const HOLIDAY_AUTO_RE = /\b(christmas|holiday|xmas|no[eë]l|yuletide|santa|mistletoe|carols?|jingle\s+bells?|silent\s+night|season['’]?s\s+greetings|winter\s+wonderland)\b/i;
   function autoHolidayRecord(r){
-    const text=`${String(r?.artist||'')} ${String(r?.title||'')}`;
+    const metadata=[...(Array.isArray(r?.discogs_genres)?r.discogs_genres:[]),...(Array.isArray(r?.discogs_styles)?r.discogs_styles:[])].join(' ');
+    const text=`${String(r?.artist||'')} ${String(r?.title||'')} ${metadata}`;
     return HOLIDAY_AUTO_RE.test(text);
   }
   function isHolidayRecord(r){
@@ -109,7 +111,7 @@
     });
   }
   function buildCollection(base){
-    return applyDiscogsMeta(applyEdits(base).map(enrichRecord));
+    return applyDiscogsMeta(applyEdits(base)).map(enrichRecord);
   }
   function getHolidayPool(list=collection){
     if(holidayMode==='only') return list.filter(r=>r.isHoliday);
@@ -136,6 +138,30 @@
     generateContenders();
     buildParty();
     refreshCollectionView();
+  }
+
+  function applyEdits(list) {
+    return list.map(r => {
+      const e=profileEdits[idKey(r)];
+      if(!e) return structuredCloneSafe(r);
+      const copy=structuredCloneSafe(r);
+      if(e.genre) copy.genre=e.genre;
+      if(e.scores) copy.scores={...copy.scores,...e.scores};
+      if(typeof e.heads_up==='string') copy.heads_up=e.heads_up;
+      if(typeof e.cover_url==='string') copy.cover_url=e.cover_url;
+      if(typeof e.holiday_override==='string') copy.holiday_override=e.holiday_override;
+      copy.profile_source='user tuned';
+      return copy;
+    });
+  }
+  function structuredCloneSafe(o){ return JSON.parse(JSON.stringify(o)); }
+
+  function recordCover(r, cls='cover') {
+    const h=hFor(r);
+    if(r.cover_url) {
+      return `<div class="${cls}" style="--h:${h}"><img src="${escapeHtml(r.cover_url)}" alt="Cover of ${escapeHtml(r.title)} by ${escapeHtml(r.artist)}" onerror="this.parentNode.innerHTML='<div class=&quot;cover-fallback&quot;><div class=&quot;a&quot;>${escapeHtml(r.artist)}</div><div class=&quot;t&quot;>${escapeHtml(r.title)}</div><div class=&quot;y&quot;>${r.year||''}</div></div>'"></div>`;
+    }
+    return `<div class="${cls}" style="--h:${h}"><div class="cover-fallback"><div class="a">${escapeHtml(r.artist)}</div><div class="t">${escapeHtml(r.title)}</div><div class="y">${r.year||''}</div></div></div>`;
   }
 
   async function loadDiscogsMetadata(force=false){
@@ -593,7 +619,7 @@
     safeSet(STORAGE.profileEdits,profileEdits);
     collection=buildCollection(Array.isArray(imported)&&imported.length?imported:BASE_COLLECTION);
     selectedContender=collection.find(x=>idKey(x)===editingRecordId)||selectedContender;
-    closeProfileModal(); populateFilters(); generateContenders(); refreshCollectionView(); renderListening();
+    closeProfileModal(); populateFilters(); syncHolidayControls(); generateContenders(); refreshCollectionView(); renderListening(); buildParty();
     toast('Claritza profile saved');
   }
 
