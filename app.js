@@ -9,7 +9,8 @@
     listening: 'claritza_listening_v01',
     profileEdits: 'claritza_profile_edits_v01',
     importedCollection: 'claritza_imported_collection_v01',
-    recentSuggestions: 'claritza_recent_suggestions_v01'
+    recentSuggestions: 'claritza_recent_suggestions_v01',
+    holidayMode: 'claritza_holiday_mode_v02'
   };
 
   const axisMeta = {
@@ -53,7 +54,8 @@
   let profileEdits = safeGet(STORAGE.profileEdits, {});
   let listenState = safeGet(STORAGE.listening, {events:[], counts:{}});
   let recentSuggestions = safeGet(STORAGE.recentSuggestions, []);
-  let collection = applyEdits(Array.isArray(imported) && imported.length ? imported : BASE_COLLECTION);
+  let holidayMode = safeGet(STORAGE.holidayMode, 'exclude');
+  let collection = applyEdits(Array.isArray(imported) && imported.length ? imported : BASE_COLLECTION).map(enrichRecord);
 
   let currentScreen = 'home';
   let moodX = 62, moodY = 64, suggestionCount = 7, nonce = 1;
@@ -74,6 +76,40 @@
     return new Intl.DateTimeFormat(undefined,{year:'numeric',month:'short',day:'numeric'}).format(new Date(Date.UTC(parts[0],parts[1]-1,parts[2])));
   }
   function score(r,k){ return clamp(r?.scores?.[k] ?? 5.5); }
+
+  function isHolidayRecord(r){
+    return !!(r && (r.isHoliday || /\b(christmas|holiday|xmas|noel)\b/i.test(String(r.title||''))));
+  }
+  function enrichRecord(r){
+    const copy=structuredCloneSafe(r);
+    copy.isHoliday = isHolidayRecord(copy);
+    return copy;
+  }
+  function getHolidayPool(list=collection){
+    if(holidayMode==='only') return list.filter(r=>r.isHoliday);
+    if(holidayMode==='exclude') return list.filter(r=>!r.isHoliday);
+    return list.slice();
+  }
+  function holidayHelpText(){
+    if(holidayMode==='only') return 'Only holiday records are eligible right now.';
+    if(holidayMode==='mix') return 'Holiday records can appear if they fit the mood.';
+    return 'Exclude holiday records unless you explicitly want them.';
+  }
+  function syncHolidayControls(){
+    $$('.holiday-mode').forEach(btn=>btn.classList.toggle('active', btn.dataset.holiday===holidayMode));
+    const help=$('#holidayHelp'); if(help) help.textContent=holidayHelpText();
+    const party=$('#partyHolidaySummary'); if(party) party.textContent=holidayHelpText();
+  }
+  function setHolidayMode(mode){
+    holidayMode = mode;
+    safeSet(STORAGE.holidayMode, holidayMode);
+    syncHolidayControls();
+    nonce++;
+    generateContenders();
+    buildParty();
+    refreshCollectionView();
+  }
+
 
   function applyEdits(list) {
     return list.map(r => {
@@ -156,7 +192,7 @@
       b.style.left=x+'%'; b.style.top=y+'%'; b.style.setProperty('--h',hFor(r));
       b.title=`${r.artist} — ${r.title}`;
       b.setAttribute('aria-label',`${r.artist} — ${r.title}`);
-      if(r.cover_url) b.innerHTML=`<img src="${escapeHtml(r.cover_url)}" alt="">`;
+      if(r.cover_url) b.innerHTML=`<img src="${escapeHtml(r.cover_url)}" alt="">`; else b.innerHTML=`<span class="mini-letter">${escapeHtml(String(r.artist||'?').trim().charAt(0) || '?')}</span>`;
       b.addEventListener('pointerdown',ev=>{
         ev.stopPropagation();
         moodX=x; moodY=100-y; nonce++;
@@ -187,8 +223,15 @@
 
   function generateContenders(){
     if(!collection.length) return;
+    const pool=getHolidayPool(collection);
+    if(!pool.length){
+      contenders=[]; selectedContender=null; renderMap(); renderContenders(); renderLivePreview();
+      renderMapPositionCopy();
+      $('#curationSub').textContent='No records match the current holiday filter.';
+      return;
+    }
     const t=targetScores();
-    const ranked=collection.map(r=>{
+    const ranked=pool.map(r=>{
       const dx=score(r,t.xKey)-t.x, dy=score(r,t.yKey)-t.y;
       const distance=Math.hypot(dx,dy);
       return {r,distance,weighted:distance+seededNoise(r,.3)*1.7+suggestionPenalty(r)};
@@ -211,11 +254,12 @@
       }
     }
     contenders=picked;
-    selectedContender=contenders[0] || null;
+    selectedContender=contenders.find(r=>selectedContender && idKey(r)===idKey(selectedContender)) || contenders[0] || null;
     recentSuggestions=[...contenders.map(idKey),...recentSuggestions.filter(k=>!contenders.some(r=>idKey(r)===k))].slice(0,30);
     safeSet(STORAGE.recentSuggestions,recentSuggestions);
     renderMap();
     renderContenders();
+    renderLivePreview();
     renderMapPositionCopy();
     $('#curationSub').textContent=`A custom ${contenders.length}-record crate from this part of the map.`;
   }
@@ -262,11 +306,13 @@
     if(score(r,'eclectic')>=7.5) out.push('Eclectic');
     if(score(r,'danceability')>=8) out.push('Danceable');
     if(score(r,'warmth')>=8) out.push('Warm');
+    if(r.isHoliday) out.push('Holiday');
     return [...new Set(out)].slice(0,4);
   }
 
   function renderContenders(){
     const car=$('#contenderCarousel'); if(!car) return;
+    if(!contenders.length){ car.innerHTML='<div class="card contender" style="padding:14px"><div class="muted">No contenders match the current filter.</div></div>'; renderContenderDetail(); return; }
     car.innerHTML=contenders.map(r=>`
       <button class="card contender ${selectedContender&&idKey(selectedContender)===idKey(r)?'selected':''}" data-id="${escapeHtml(idKey(r))}">
         ${recordCover(r)}
@@ -281,9 +327,19 @@
     renderContenderDetail();
   }
 
+
+  function renderLivePreview(){
+    const root=$('#livePreview'); if(!root) return;
+    if(!contenders.length){
+      root.innerHTML='<div class="lp-label">Currently surfacing</div><div class="small muted">No records match the current filter.</div>';
+      return;
+    }
+    root.innerHTML=`<div class="lp-label">Currently surfacing</div><div class="lp-rail">${contenders.slice(0,Math.min(5,contenders.length)).map(r=>`<div class="lp-item">${recordCover(r,'tiny-cover')}<div><b>${escapeHtml(r.artist)}</b><span>${escapeHtml(r.title)}</span></div></div>`).join('')}</div>`;
+  }
+
   function renderContenderDetail(){
     const r=selectedContender, el=$('#contenderDetail');
-    if(!r){ el.innerHTML='<span class="muted">Tap the map to start.</span>'; return; }
+    if(!r){ el.innerHTML='<span class="muted">Tap the map to start, or adjust the holiday filter.</span>'; return; }
     el.innerHTML=`
       <div class="detail-top">
         <div><div class="tiny muted">CONTENDER</div><div class="detail-title">${escapeHtml(r.title)}</div><div>${escapeHtml(r.artist)} · ${r.year||'—'} · ${escapeHtml(r.genre)}</div><div class="small muted" style="margin-top:3px">${escapeHtml(r.folder)}</div></div>
@@ -333,8 +389,15 @@
   function buildParty(){
     const count=Number($('#partyCount').value), start=Number($('#partyStart').value), end=Number($('#partyEnd').value);
     const preset=partyPresets[$('#partyVibe').value], eraLean=(Number($('#partyEra').value)-50)/50;
-    const pool=collection.map(r=>({...r,_used:false}));
+    const filtered=getHolidayPool(collection);
+    const pool=filtered.map(r=>({...r,_used:false}));
     const out=[], usedArtists=new Set();
+    if(!pool.length){
+      partySequence=[];
+      $('#partySummary').textContent='No records match the current holiday filter.';
+      renderParty();
+      return;
+    }
 
     for(let i=0;i<count && i<pool.length;i++){
       const target=start+(end-start)*(i/Math.max(1,count-1));
@@ -382,7 +445,8 @@
 
   function refreshCollectionView(){
     const q=$('#collectionSearch').value.trim().toLowerCase(), genre=$('#genreFilter').value, folder=$('#folderFilter').value, sort=$('#sortCollection').value;
-    collectionView=collection.filter(r=>{
+    const pool=getHolidayPool(collection);
+    collectionView=pool.filter(r=>{
       const text=`${r.artist} ${r.title} ${r.year||''} ${r.label||''}`.toLowerCase();
       return (!q||text.includes(q)) && (!genre||r.genre===genre) && (!folder||r.folder===folder);
     });
@@ -399,7 +463,7 @@
     const crate=$('#collectionCrate'), detail=$('#collectionDetail'), list=$('#collectionList');
     if(!collectionView.length){
       crate.innerHTML='<div style="display:grid;place-items:center;height:430px" class="muted">No records match these filters.</div>';
-      detail.innerHTML='<span class="muted">Try a different search or filter.</span>'; list.innerHTML=''; $('#crateCounter').textContent='0 records'; return;
+      detail.innerHTML='<span class="muted">Try a different search, folder, or holiday setting.</span>'; list.innerHTML=''; $('#crateCounter').textContent='0 records'; return;
     }
     crate.innerHTML='';
     [2,1,0].forEach((off,j)=>{
@@ -493,7 +557,7 @@
     ['Familiarity','Energy','Danceability','Warmth','Vintage','Eclectic'].forEach(name=>scores[name.toLowerCase()]=Number($('#edit'+name).value));
     profileEdits[editingRecordId]={genre:$('#editGenre').value,scores,heads_up:$('#editHeadsUp').value.trim(),cover_url:$('#editCoverUrl').value.trim()};
     safeSet(STORAGE.profileEdits,profileEdits);
-    collection=applyEdits(Array.isArray(imported)&&imported.length?imported:BASE_COLLECTION);
+    collection=applyEdits(Array.isArray(imported)&&imported.length?imported:BASE_COLLECTION).map(enrichRecord);
     selectedContender=collection.find(x=>idKey(x)===editingRecordId)||selectedContender;
     closeProfileModal(); populateFilters(); generateContenders(); refreshCollectionView(); renderListening();
     toast('Claritza profile saved');
@@ -567,7 +631,7 @@
     if(!confirm('Clear Claritza listening history and all profile edits on this device? Your Discogs collection will not be changed.')) return;
     Object.values(STORAGE).forEach(k=>{try{localStorage.removeItem(k)}catch{}});
     profileEdits={};listenState={events:[],counts:{}};imported=null;recentSuggestions=[];
-    collection=applyEdits(BASE_COLLECTION);populateFilters();generateContenders();refreshCollectionView();renderListening();
+    collection=applyEdits(BASE_COLLECTION).map(enrichRecord);populateFilters();syncHolidayControls();generateContenders();refreshCollectionView();renderListening();
     toast('Local Claritza data reset');
   }
 
@@ -585,6 +649,7 @@
       suggestionCount=Number(b.dataset.count);$$('.suggestion-count').forEach(x=>x.classList.toggle('active',x===b));nonce++;generateContenders();
     }));
     $('#reshuffle').addEventListener('click',()=>{nonce++;generateContenders();});
+    $$('.holiday-mode').forEach(btn=>btn.addEventListener('click',()=>setHolidayMode(btn.dataset.holiday)));
 
     $('#partyCount').addEventListener('input',e=>$('#partyCountText').textContent=e.target.value);
     $('#partyEra').addEventListener('input',partyEraText);
@@ -617,7 +682,7 @@
           const o=JSON.parse(reader.result);
           if(o.listening)listenState=o.listening;if(o.profileEdits)profileEdits=o.profileEdits;
           safeSet(STORAGE.listening,listenState);safeSet(STORAGE.profileEdits,profileEdits);
-          collection=applyEdits(Array.isArray(imported)&&imported.length?imported:BASE_COLLECTION);populateFilters();generateContenders();renderListening();toast('Backup imported');
+          collection=applyEdits(Array.isArray(imported)&&imported.length?imported:BASE_COLLECTION).map(enrichRecord);populateFilters();generateContenders();renderListening();toast('Backup imported');
         }catch{toast('Could not read that backup');}
       };reader.readAsText(file);
     });
@@ -630,7 +695,7 @@
           if(!rows.length||!('release_id' in rows[0]))throw new Error('Not a Discogs collection CSV');
           imported=rows.map(starterFromCSV);
           safeSet(STORAGE.importedCollection,imported);
-          collection=applyEdits(imported);populateFilters();nonce++;generateContenders();refreshCollectionView();renderListening();
+          collection=applyEdits(imported).map(enrichRecord);populateFilters();syncHolidayControls();nonce++;generateContenders();refreshCollectionView();renderListening();
           $('#importStatus').textContent=`Imported ${collection.length} records. Starter scores for newly imported records will need tuning/enrichment.`;
           toast('Collection updated');
         }catch(err){$('#importStatus').textContent='Could not import this CSV. Use a Discogs collection export.';}
@@ -643,7 +708,7 @@
 
   function init(){
     $('#collectionCount').textContent=collection.length;
-    populateFilters(); updateAxisCopy(); syncTarget(); wireEvents(); rotateTagline();
+    populateFilters(); updateAxisCopy(); syncTarget(); wireEvents(); rotateTagline(); syncHolidayControls();
     generateContenders(); refreshCollectionView(); renderListening(); partyEraText(); buildParty();
 
     if('serviceWorker' in navigator && location.protocol.startsWith('http')){

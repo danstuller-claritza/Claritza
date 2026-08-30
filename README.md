@@ -36,3 +36,13 @@ Expected root files:
 - README.md
 
 After committing them, the repository is ready to connect to Vercel as a plain static site. No build command is required.
+
+
+## v0.2 local changes included
+
+- Claritza logo added to the header using the app icon lockup
+- Holiday mode control with Exclude / Mix it in / Holiday only
+- Holiday detection based on record titles containing Christmas, Holiday, Xmas, or Noel
+- Live preview tray directly below the mood map so current contenders remain visible while exploring
+- Album cover rendering improvements: if a cover URL exists it is shown throughout the app; otherwise Claritza uses a styled sleeve fallback
+

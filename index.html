@@ -12,7 +12,10 @@
 <body>
 <div class="app" id="app">
   <header class="topbar">
-    <div class="brand"><h1>Claritza</h1><div class="tagline" id="tagline">Your record collection, with an opinion.</div></div>
+    <div class="brand-lockup">
+      <img class="brand-logo" src="icon-192.png" alt="Claritza logo">
+      <div class="brand"><h1>Claritza</h1><div class="tagline" id="tagline">Your record collection, with an opinion.</div></div>
+    </div>
     <div class="badge"><span id="collectionCount">—</span> records</div>
   </header>
 
@@ -20,6 +23,18 @@
     <section class="screen active" data-screen="home">
       <h2>What do you want to listen to today?</h2>
       <div class="sub">Pick two dimensions and touch the map. Claritza will immediately dig out a small crate of contenders.</div>
+      <div class="toolbar-row compact-home-row">
+        <div class="panel holiday-panel">
+          <div class="label">Holiday music</div>
+          <div class="segmented holiday-segmented" aria-label="Holiday music mode">
+            <button class="seg holiday-mode active" data-holiday="exclude">Exclude</button>
+            <button class="seg holiday-mode" data-holiday="mix">Mix it in</button>
+            <button class="seg holiday-mode" data-holiday="only">Holiday only</button>
+          </div>
+          <div class="direction" id="holidayHelp">Exclude holiday records unless you explicitly want them.</div>
+        </div>
+      </div>
+
       <div class="grid2" style="margin-top:16px">
         <div class="panel axis-control">
           <div class="label">Across the map</div>
@@ -70,7 +85,9 @@
         </div>
       </div>
 
-      <div class="section-head">
+      <div class="live-preview panel" id="livePreview"></div>
+
+      <div class="section-head section-head-tight">
         <div><h3>Claritza pulled these</h3><div class="small muted" id="curationSub">A custom 7-record crate from this part of the map.</div></div>
         <button class="btn" id="reshuffle">Reshuffle nearby</button>
       </div>
@@ -89,6 +106,17 @@
       <div class="sub">Use Party Crate to build 5–10 records for the room.</div>
       <div class="party-layout">
         <div class="panel form-panel">
+          <div class="holiday-inline">
+            <div>
+              <div class="label">Holiday music</div>
+              <div class="small muted" id="partyHolidaySummary">Using the same holiday filter as Home.</div>
+            </div>
+            <div class="segmented holiday-segmented" aria-label="Holiday music mode for party crate">
+              <button class="seg holiday-mode active" data-holiday="exclude">Exclude</button>
+              <button class="seg holiday-mode" data-holiday="mix">Mix it in</button>
+              <button class="seg holiday-mode" data-holiday="only">Holiday only</button>
+            </div>
+          </div>
           <div class="form-row"><label for="partyVibe">What kind of room?</label>
             <select id="partyVibe" class="select">
               <option value="cocktails">Cocktails & conversation</option>
@@ -114,6 +142,16 @@
     <section class="screen" data-screen="collection">
       <h2>Browse the collection</h2>
       <div class="sub">Open the crate and flip through everything, or narrow it by genre, pod/folder, year, artist or title.</div>
+      <div class="toolbar-row" style="margin-top:14px">
+        <div class="panel holiday-panel slim">
+          <div class="label">Holiday music</div>
+          <div class="segmented holiday-segmented" aria-label="Holiday music mode for collection">
+            <button class="seg holiday-mode active" data-holiday="exclude">Exclude</button>
+            <button class="seg holiday-mode" data-holiday="mix">Mix it in</button>
+            <button class="seg holiday-mode" data-holiday="only">Holiday only</button>
+          </div>
+        </div>
+      </div>
       <div class="collection-tools">
         <input class="input" id="collectionSearch" placeholder="Search artist or album">
         <select class="select" id="genreFilter"><option value="">All genres</option></select>
