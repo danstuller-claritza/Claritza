@@ -101,3 +101,9 @@ After committing them, the repository is ready to connect to Vercel as a plain s
 
 - Swapped the header branding to the new Claritza rainbow wordmark (`logo-wordmark.png`).
 - Replaced the app icons (`icon-192.png` and `icon-512.png`) with the new icon-only mark.
+
+
+## v0.6.2 share-ready layout tweak
+
+- On iPad/desktop, the selected hero contender now sits directly beneath the three Claritza suggestions in the right-hand concierge column.
+- No scoring, matrix, holiday, cover-art, or branding logic changed.
