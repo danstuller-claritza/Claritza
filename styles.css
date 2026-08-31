@@ -379,3 +379,24 @@ h3{margin:0;font-size:21px;letter-spacing:-.015em}
     grid-template-rows:auto auto auto auto minmax(300px,43vh) auto auto;
   }
 }
+
+
+/* v0.6.3 — smaller brand + more room for the listening console */
+.brand-wordmark{width:min(205px,43vw)!important}
+.brand .tagline{margin-top:5px!important;font-size:12px}
+.topbar{margin-bottom:8px}
+@media (min-width:900px){
+  .brand-wordmark{width:min(215px,20vw)!important}
+  .topbar{margin-bottom:6px}
+}
+@media (max-width:520px){
+  .brand-wordmark{width:min(175px,58vw)!important}
+}
+
+
+/* v0.6.3 — granular matrix emphasis */
+@media (min-width:900px){
+  .screen[data-screen="home"] .map-record{width:9px;height:9px;opacity:.38}
+  .screen[data-screen="home"] .map-record.near{width:14px;height:14px;opacity:.90}
+  .screen[data-screen="home"] .map-record.contender{width:30px;height:30px;opacity:1}
+}

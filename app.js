@@ -69,6 +69,8 @@
   let partySequence = [];
   let editingRecordId = null;
   let mapPointerActive = false;
+  let mapLayoutRevision = 1;
+  const mapLayoutCache = new Map();
 
   function idKey(r){ return String(r.release_id ?? r.id); }
   function clamp(n,min=1,max=10){ n=Number(n); return Number.isFinite(n)?Math.max(min,Math.min(max,n)):min; }
@@ -180,6 +182,7 @@
       safeSet(STORAGE.discogsMeta,discogsMeta);
       safeSet(STORAGE.discogsMetaAt,Date.now());
       collection=buildCollection(Array.isArray(imported)&&imported.length?imported:BASE_COLLECTION);
+      invalidateMapLayouts();
       populateFilters(); syncHolidayControls(); nonce++; generateContenders(); refreshCollectionView(); renderListening(); buildParty();
       if(status) status.textContent=`Loaded and cached exact cover art for ${Object.keys(discogsMeta).length} records${data.username?` from @${data.username}`:''}.`;
       toast(`Cover art ready for ${Object.keys(discogsMeta).length} records`);
@@ -234,13 +237,16 @@
     const unit=(n-Math.floor(n))*2-1;
     return unit*.46;
   }
-  function effectiveScore(r, axis){
-    return clamp(score(r,axis)+axisSpread(r,axis));
-  }
+  function effectiveScore(r, axis){ return clamp(score(r,axis)+axisSpread(r,axis)); }
   function axisTieBreak(r, axis){
     const seed=Number(r.release_id ?? r.id) || hFor(r);
     const salt={familiarity:7.3,energy:13.1,danceability:19.7,vintage:23.9,warmth:31.3,eclectic:37.7}[axis] || 3.1;
     const n=Math.sin((seed+41)*.0191 + salt)*43758.5453;
+    return n-Math.floor(n);
+  }
+  function stableUnit(r, salt=0){
+    const seed=Number(r.release_id ?? r.id) || hFor(r);
+    const n=Math.sin((seed+97)*.0217 + salt)*43758.5453;
     return n-Math.floor(n);
   }
   function buildAxisLayout(pool, axis){
@@ -253,16 +259,58 @@
     sorted.forEach((r,i)=>{
       const rank=i/denom;
       const raw=(effectiveScore(r,axis)-1)/9;
-      // Rank normalization prevents hundreds of heuristic scores from collapsing into a few islands.
-      // A smaller raw-score component keeps the semantic direction of the axis intact.
-      const blended=rank*.82 + raw*.18;
+      const blended=rank*.78 + raw*.22;
       map.set(idKey(r),Math.max(2.2,Math.min(97.8,2.2+blended*95.6)));
     });
     return map;
   }
+  function invalidateMapLayouts(){ mapLayoutRevision++; mapLayoutCache.clear(); }
   function mapLayouts(pool){
     const ax=$('#axisX').value, ay=$('#axisY').value;
-    return {ax,ay,x:buildAxisLayout(pool,ax),y:buildAxisLayout(pool,ay)};
+    const cacheKey=`${mapLayoutRevision}|${holidayMode}|${ax}|${ay}|${pool.length}`;
+    const cached=mapLayoutCache.get(cacheKey);
+    if(cached) return cached;
+    const xAnchor=buildAxisLayout(pool,ax), yAnchor=buildAxisLayout(pool,ay);
+    const points=pool.map(r=>{
+      const angle=stableUnit(r,43.1)*Math.PI*2;
+      const radius=.8+stableUnit(r,53.7)*1.2;
+      const anchorX=xAnchor.get(idKey(r)) ?? 50;
+      const anchorY=yAnchor.get(idKey(r)) ?? 50;
+      return {r,anchorX,anchorY,x:Math.max(2.2,Math.min(97.8,anchorX+Math.cos(angle)*radius)),y:Math.max(2.2,Math.min(97.8,anchorY+Math.sin(angle)*radius))};
+    });
+    const minDist=pool.length>=450?3.5:pool.length>=250?3.8:pool.length>=100?4.2:5;
+    const cellSize=minDist;
+    for(let iter=0;iter<10;iter++){
+      const buckets=new Map();
+      points.forEach((pt,i)=>{
+        const gx=Math.floor(pt.x/cellSize), gy=Math.floor(pt.y/cellSize), key=`${gx},${gy}`;
+        if(!buckets.has(key)) buckets.set(key,[]);
+        buckets.get(key).push(i);
+      });
+      const dx=new Float64Array(points.length), dy=new Float64Array(points.length);
+      points.forEach((pt,i)=>{
+        const gx=Math.floor(pt.x/cellSize), gy=Math.floor(pt.y/cellSize);
+        for(let ox=-1;ox<=1;ox++) for(let oy=-1;oy<=1;oy++){
+          const ids=buckets.get(`${gx+ox},${gy+oy}`); if(!ids) continue;
+          for(const j of ids){
+            if(j<=i) continue;
+            const q=points[j]; let vx=pt.x-q.x, vy=pt.y-q.y, d=Math.hypot(vx,vy);
+            if(d>=minDist) continue;
+            if(d<.001){ const a=stableUnit(pt.r,89.3)*Math.PI*2; vx=Math.cos(a); vy=Math.sin(a); d=1; }
+            const force=((minDist-d)/minDist)*.60, ux=vx/d, uy=vy/d;
+            dx[i]+=ux*force; dy[i]+=uy*force; dx[j]-=ux*force; dy[j]-=uy*force;
+          }
+        }
+      });
+      points.forEach((pt,i)=>{
+        dx[i]+=(pt.anchorX-pt.x)*.07; dy[i]+=(pt.anchorY-pt.y)*.07;
+        const mag=Math.hypot(dx[i],dy[i]), scale=mag>1.2?1.2/mag:1;
+        pt.x=Math.max(2.2,Math.min(97.8,pt.x+dx[i]*scale));
+        pt.y=Math.max(2.2,Math.min(97.8,pt.y+dy[i]*scale));
+      });
+    }
+    const x=new Map(), y=new Map(); points.forEach(pt=>{x.set(idKey(pt.r),pt.x);y.set(idKey(pt.r),pt.y);});
+    const result={ax,ay,x,y}; mapLayoutCache.set(cacheKey,result); return result;
   }
 
   function renderMap(){
@@ -277,14 +325,14 @@
       const y=100-(layouts.y.get(idKey(r)) ?? 50);
       const d=Math.hypot(x-moodX,y-(100-moodY));
       const b=document.createElement('button');
-      b.type='button'; b.className='map-record '+(d<20?'near ':'')+(contenderIds.has(idKey(r))?'contender':'');
+      b.type='button'; b.className='map-record '+(d<9.5?'near ':'')+(contenderIds.has(idKey(r))?'contender':'');
       b.style.left=x+'%'; b.style.top=y+'%'; b.style.setProperty('--h',hFor(r));
       b.title=`${r.artist} — ${r.title}`;
       b.setAttribute('aria-label',`${r.artist} — ${r.title}`);
       if(r.cover_url) b.innerHTML=`<img src="${escapeHtml(r.cover_url)}" alt="">`; else b.innerHTML=`<span class="mini-letter">${escapeHtml(String(r.artist||'?').trim().charAt(0) || '?')}</span>`;
       b.addEventListener('pointerdown',ev=>{
         ev.stopPropagation();
-        moodX=x; moodY=100-y; nonce++;
+        moodX=x; moodY=100-y;
         syncTarget(); generateContenders();
       });
       frag.appendChild(b);
@@ -304,7 +352,8 @@
   }
   function seededNoise(r, salt=0){
     const id=Number(r.release_id ?? r.id) || hFor(r);
-    const n=Math.sin((id+1)*0.017 + nonce*1.731 + Math.round(moodX)*0.77 + Math.round(moodY)*1.03 + salt)*43758.5453;
+    const locationSalt=moodX*.173 + moodY*.227;
+    const n=Math.sin((id+1)*0.017 + nonce*2.911 + locationSalt + salt)*43758.5453;
     return n-Math.floor(n);
   }
   function suggestionPenalty(r){
@@ -329,9 +378,9 @@
       const px=layouts.x.get(idKey(r)) ?? 50;
       const py=layouts.y.get(idKey(r)) ?? 50;
       const distance=Math.hypot(px-moodX,py-moodY)/10;
-      return {r,distance,weighted:distance+seededNoise(r,.3)*.62+suggestionPenalty(r)*.55};
+      return {r,distance,weighted:distance+seededNoise(r,.3)*.10+suggestionPenalty(r)*.06};
     }).sort((a,b)=>a.distance-b.distance);
-    const neighborhood=ranked.slice(0,Math.min(18,ranked.length));
+    const neighborhood=ranked.slice(0,Math.min(10,ranked.length));
     neighborhood.sort((a,b)=>a.weighted-b.weighted);
 
     const picked=[], artists=new Set();
@@ -456,7 +505,7 @@
     const map=$('#moodMap'), b=map.getBoundingClientRect();
     moodX=Math.max(2,Math.min(98,(e.clientX-b.left)/b.width*100));
     moodY=Math.max(2,Math.min(98,100-(e.clientY-b.top)/b.height*100));
-    nonce++; syncTarget(); generateContenders();
+    syncTarget(); generateContenders();
   }
   function syncTarget(){
     $('#moodTarget').style.left=moodX+'%'; $('#moodTarget').style.top=(100-moodY)+'%';
@@ -654,6 +703,7 @@
     profileEdits[editingRecordId]={genre:$('#editGenre').value,scores,heads_up:$('#editHeadsUp').value.trim(),cover_url:$('#editCoverUrl').value.trim(),holiday_override:$('#editHoliday').value};
     safeSet(STORAGE.profileEdits,profileEdits);
     collection=buildCollection(Array.isArray(imported)&&imported.length?imported:BASE_COLLECTION);
+    invalidateMapLayouts();
     selectedContender=collection.find(x=>idKey(x)===editingRecordId)||selectedContender;
     closeProfileModal(); populateFilters(); syncHolidayControls(); generateContenders(); refreshCollectionView(); renderListening(); buildParty();
     toast('Claritza profile saved');
@@ -727,14 +777,14 @@
     if(!confirm('Clear Claritza listening history and all profile edits on this device? Your Discogs collection will not be changed.')) return;
     Object.values(STORAGE).forEach(k=>{try{localStorage.removeItem(k)}catch{}});
     profileEdits={};listenState={events:[],counts:{}};imported=null;recentSuggestions=[];
-    collection=buildCollection(BASE_COLLECTION);populateFilters();syncHolidayControls();generateContenders();refreshCollectionView();renderListening();
+    collection=buildCollection(BASE_COLLECTION);invalidateMapLayouts();populateFilters();syncHolidayControls();generateContenders();refreshCollectionView();renderListening();
     toast('Local Claritza data reset');
   }
 
   function wireEvents(){
     $$('.route').forEach(b=>b.addEventListener('click',()=>route(b.dataset.route)));
-    $('#axisX').addEventListener('change',()=>{ensureDifferentAxes('x');updateAxisCopy();nonce++;generateContenders();});
-    $('#axisY').addEventListener('change',()=>{ensureDifferentAxes('y');updateAxisCopy();nonce++;generateContenders();});
+    $('#axisX').addEventListener('change',()=>{ensureDifferentAxes('x');updateAxisCopy();invalidateMapLayouts();nonce=1;generateContenders();});
+    $('#axisY').addEventListener('change',()=>{ensureDifferentAxes('y');updateAxisCopy();invalidateMapLayouts();nonce=1;generateContenders();});
 
     const map=$('#moodMap');
     map.addEventListener('pointerdown',e=>{mapPointerActive=true;map.setPointerCapture?.(e.pointerId);setMoodFromPointer(e);});
@@ -774,7 +824,7 @@
           const o=JSON.parse(reader.result);
           if(o.listening)listenState=o.listening;if(o.profileEdits)profileEdits=o.profileEdits;
           safeSet(STORAGE.listening,listenState);safeSet(STORAGE.profileEdits,profileEdits);
-          collection=buildCollection(Array.isArray(imported)&&imported.length?imported:BASE_COLLECTION);populateFilters();generateContenders();renderListening();toast('Backup imported');
+          collection=buildCollection(Array.isArray(imported)&&imported.length?imported:BASE_COLLECTION);invalidateMapLayouts();populateFilters();generateContenders();renderListening();toast('Backup imported');
         }catch{toast('Could not read that backup');}
       };reader.readAsText(file);
     });
@@ -787,7 +837,7 @@
           if(!rows.length||!('release_id' in rows[0]))throw new Error('Not a Discogs collection CSV');
           imported=rows.map(starterFromCSV);
           safeSet(STORAGE.importedCollection,imported);
-          collection=buildCollection(imported);populateFilters();syncHolidayControls();nonce++;generateContenders();refreshCollectionView();renderListening();
+          collection=buildCollection(imported);invalidateMapLayouts();populateFilters();syncHolidayControls();nonce++;generateContenders();refreshCollectionView();renderListening();
           $('#importStatus').textContent=`Imported ${collection.length} records. Starter scores for newly imported records will need tuning/enrichment.`;
           toast('Collection updated');
         }catch(err){$('#importStatus').textContent='Could not import this CSV. Use a Discogs collection export.';}

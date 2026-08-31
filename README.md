@@ -107,3 +107,12 @@ After committing them, the repository is ready to connect to Vercel as a plain s
 
 - On iPad/desktop, the selected hero contender now sits directly beneath the three Claritza suggestions in the right-hand concierge column.
 - No scoring, matrix, holiday, cover-art, or branding logic changed.
+
+
+## v0.6.3 — granular concierge matrix
+
+- Reduced the header wordmark so the core listening console gets more vertical space on iPad.
+- Added deterministic local repulsion to separate records that would otherwise overlap while preserving their semantic axis neighborhoods.
+- Tightened the contender neighborhood from 18 to 10 nearby records.
+- Matrix clicks are now primarily location-driven: the same exact location is stable, while small movements can surface different nearby trios.
+- `Reshuffle nearby` remains the explicit way to ask for alternatives without moving the target.
