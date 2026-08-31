@@ -87,3 +87,17 @@ After committing them, the repository is ready to connect to Vercel as a plain s
 - The same effective positions are used in recommendation distance, so the spacing changes curation rather than merely the drawing.
 - Recommendation neighborhood tightened for more localized, distinct picks as you move around the map.
 - iPad layout remains split-screen with matrix, three picks, and rationale visible together.
+
+
+## v0.6 — spread + hero contender
+
+- Reworked matrix placement around collection-relative percentile ranks so hundreds of records do not collapse into a few dense score islands.
+- Claritza now uses those same displayed matrix coordinates when choosing the three nearest contenders.
+- Reduced normal matrix tiles on iPad while keeping nearby and contender tiles prominent.
+- Added a large selected-record sleeve above the contender metadata and rationale. Real Discogs artwork automatically replaces the styled fallback sleeve whenever cover enrichment is available.
+
+
+## v0.6.1 logo update
+
+- Swapped the header branding to the new Claritza rainbow wordmark (`logo-wordmark.png`).
+- Replaced the app icons (`icon-192.png` and `icon-512.png`) with the new icon-only mark.

@@ -5,16 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111318">
 <title>Claritza — Your in-home DJ & music curator</title>
-<link rel="manifest" href="manifest.webmanifest?v=0.5">
+<link rel="manifest" href="manifest.webmanifest?v=0.6">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="styles.css?v=0.5">
+<link rel="stylesheet" href="styles.css?v=0.6">
 </head>
 <body>
 <div class="app" id="app">
   <header class="topbar">
     <div class="brand-lockup">
-      <img class="brand-logo" src="icon-192.png" alt="Claritza logo">
-      <div class="brand"><h1>Claritza</h1><div class="tagline" id="tagline">Your record collection, with an opinion.</div></div>
+      <div class="brand">
+        <img class="brand-wordmark" src="logo-wordmark.png" alt="Claritza">
+        <div class="tagline" id="tagline">Your record collection, with an opinion.</div>
+      </div>
     </div>
     <div class="badge"><span id="collectionCount">—</span> records</div>
   </header>
@@ -235,7 +237,7 @@
     if (!response.ok) throw new Error('Collection failed to load');
     window.CLARITZA_COLLECTION = await response.json();
     const script = document.createElement('script');
-    script.src = 'app.js?v=0.5';
+    script.src = 'app.js?v=0.6';
     script.defer = true;
     document.body.appendChild(script);
   } catch (error) {

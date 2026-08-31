@@ -232,17 +232,37 @@
     const axisSalt={familiarity:1.17,energy:2.41,danceability:3.73,vintage:4.89,warmth:5.61,eclectic:6.97}[axis] || 1;
     const n=Math.sin((seed+17)*0.0137 + axisSalt*11.31)*43758.5453;
     const unit=(n-Math.floor(n))*2-1;
-    return unit*.52;
+    return unit*.46;
   }
   function effectiveScore(r, axis){
     return clamp(score(r,axis)+axisSpread(r,axis));
   }
-  function recordMapPosition(r, axis, seedOffset){
-    const raw=(effectiveScore(r,axis)-1)/9*100;
+  function axisTieBreak(r, axis){
     const seed=Number(r.release_id ?? r.id) || hFor(r);
-    const n=Math.sin(seed*(seedOffset||1)+13.7)*10000;
-    const jitter=(n-Math.floor(n)-.5)*5.4;
-    return Math.max(1.5,Math.min(98.5,raw+jitter));
+    const salt={familiarity:7.3,energy:13.1,danceability:19.7,vintage:23.9,warmth:31.3,eclectic:37.7}[axis] || 3.1;
+    const n=Math.sin((seed+41)*.0191 + salt)*43758.5453;
+    return n-Math.floor(n);
+  }
+  function buildAxisLayout(pool, axis){
+    const sorted=[...pool].sort((a,b)=>{
+      const d=effectiveScore(a,axis)-effectiveScore(b,axis);
+      return Math.abs(d)>.0001 ? d : axisTieBreak(a,axis)-axisTieBreak(b,axis);
+    });
+    const map=new Map();
+    const denom=Math.max(1,sorted.length-1);
+    sorted.forEach((r,i)=>{
+      const rank=i/denom;
+      const raw=(effectiveScore(r,axis)-1)/9;
+      // Rank normalization prevents hundreds of heuristic scores from collapsing into a few islands.
+      // A smaller raw-score component keeps the semantic direction of the axis intact.
+      const blended=rank*.82 + raw*.18;
+      map.set(idKey(r),Math.max(2.2,Math.min(97.8,2.2+blended*95.6)));
+    });
+    return map;
+  }
+  function mapLayouts(pool){
+    const ax=$('#axisX').value, ay=$('#axisY').value;
+    return {ax,ay,x:buildAxisLayout(pool,ax),y:buildAxisLayout(pool,ay)};
   }
 
   function renderMap(){
@@ -250,10 +270,11 @@
     const ax=$('#axisX').value, ay=$('#axisY').value;
     const contenderIds=new Set(contenders.map(idKey));
     const mapCollection=getHolidayPool(collection);
+    const layouts=mapLayouts(mapCollection);
     const frag=document.createDocumentFragment();
     mapCollection.forEach(r=>{
-      const x=recordMapPosition(r,ax,0.0113);
-      const y=100-recordMapPosition(r,ay,0.0177);
+      const x=layouts.x.get(idKey(r)) ?? 50;
+      const y=100-(layouts.y.get(idKey(r)) ?? 50);
       const d=Math.hypot(x-moodX,y-(100-moodY));
       const b=document.createElement('button');
       b.type='button'; b.className='map-record '+(d<20?'near ':'')+(contenderIds.has(idKey(r))?'contender':'');
@@ -303,12 +324,14 @@
       return;
     }
     const t=targetScores();
+    const layouts=mapLayouts(pool);
     const ranked=pool.map(r=>{
-      const dx=effectiveScore(r,t.xKey)-t.x, dy=effectiveScore(r,t.yKey)-t.y;
-      const distance=Math.hypot(dx,dy);
-      return {r,distance,weighted:distance+seededNoise(r,.3)*.95+suggestionPenalty(r)*.7};
+      const px=layouts.x.get(idKey(r)) ?? 50;
+      const py=layouts.y.get(idKey(r)) ?? 50;
+      const distance=Math.hypot(px-moodX,py-moodY)/10;
+      return {r,distance,weighted:distance+seededNoise(r,.3)*.62+suggestionPenalty(r)*.55};
     }).sort((a,b)=>a.distance-b.distance);
-    const neighborhood=ranked.slice(0,Math.min(24,ranked.length));
+    const neighborhood=ranked.slice(0,Math.min(18,ranked.length));
     neighborhood.sort((a,b)=>a.weighted-b.weighted);
 
     const picked=[], artists=new Set();
@@ -413,6 +436,7 @@
     const r=selectedContender, el=$('#contenderDetail');
     if(!r){ el.innerHTML='<span class="muted">Tap the map to start, or adjust the holiday filter.</span>'; return; }
     el.innerHTML=`
+      <div class="contender-hero-cover">${recordCover(r,'hero-cover')}</div>
       <div class="detail-top">
         <div><div class="tiny muted">CONTENDER</div><div class="detail-title">${escapeHtml(r.title)}</div><div>${escapeHtml(r.artist)} · ${r.year||'—'} · ${escapeHtml(r.genre)}</div><div class="small muted" style="margin-top:3px">${escapeHtml(r.folder)}</div></div>
         <div class="tags">${contenderTags(r).map(t=>`<span class="tag">${escapeHtml(t)}</span>`).join('')}</div>
