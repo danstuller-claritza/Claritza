@@ -63,7 +63,7 @@
   let collection = buildCollection(Array.isArray(imported) && imported.length ? imported : BASE_COLLECTION);
 
   let currentScreen = 'home';
-  let moodX = 62, moodY = 64, suggestionCount = 7, nonce = 1;
+  let moodX = 62, moodY = 64, suggestionCount = 3, nonce = 1;
   let contenders = [], selectedContender = null;
   let collectionView = [], crateIndex = 0;
   let partySequence = [];
@@ -120,9 +120,9 @@
   }
   function holidayHelpText(){
     const count=collection.filter(r=>r.isHoliday).length;
-    if(holidayMode==='only') return `Showing only the ${count} records Claritza currently recognizes as holiday music.`;
-    if(holidayMode==='mix') return `${count} holiday records can appear if they fit the mood.`;
-    return `Keeping ${count} holiday records out of the mix.`;
+    if(holidayMode==='only') return `Holiday only — ${count} seasonal records are in play.`;
+    if(holidayMode==='mix') return `Open to it — holiday records can surface when they genuinely fit.`;
+    return `No holiday — keep seasonal records out of the mix.`;
   }
   function syncHolidayControls(){
     $$('.holiday-mode').forEach(btn=>btn.classList.toggle('active', btn.dataset.holiday===holidayMode));
@@ -227,11 +227,22 @@
     $('#axisYHelp').textContent=`Down = ${axisMeta[y].low} · Up = ${axisMeta[y].high}`;
   }
 
-  function recordMapPosition(r, axis, seedOffset){
-    const raw=(score(r,axis)-1)/9*100;
+  function axisSpread(r, axis){
     const seed=Number(r.release_id ?? r.id) || hFor(r);
-    const jitter=((Math.sin(seed*(seedOffset||1))*10000)%1)*2.2;
-    return Math.max(1.2,Math.min(98.8,raw+jitter));
+    const axisSalt={familiarity:1.17,energy:2.41,danceability:3.73,vintage:4.89,warmth:5.61,eclectic:6.97}[axis] || 1;
+    const n=Math.sin((seed+17)*0.0137 + axisSalt*11.31)*43758.5453;
+    const unit=(n-Math.floor(n))*2-1;
+    return unit*.52;
+  }
+  function effectiveScore(r, axis){
+    return clamp(score(r,axis)+axisSpread(r,axis));
+  }
+  function recordMapPosition(r, axis, seedOffset){
+    const raw=(effectiveScore(r,axis)-1)/9*100;
+    const seed=Number(r.release_id ?? r.id) || hFor(r);
+    const n=Math.sin(seed*(seedOffset||1)+13.7)*10000;
+    const jitter=(n-Math.floor(n)-.5)*5.4;
+    return Math.max(1.5,Math.min(98.5,raw+jitter));
   }
 
   function renderMap(){
@@ -293,11 +304,11 @@
     }
     const t=targetScores();
     const ranked=pool.map(r=>{
-      const dx=score(r,t.xKey)-t.x, dy=score(r,t.yKey)-t.y;
+      const dx=effectiveScore(r,t.xKey)-t.x, dy=effectiveScore(r,t.yKey)-t.y;
       const distance=Math.hypot(dx,dy);
-      return {r,distance,weighted:distance+seededNoise(r,.3)*1.7+suggestionPenalty(r)};
+      return {r,distance,weighted:distance+seededNoise(r,.3)*.95+suggestionPenalty(r)*.7};
     }).sort((a,b)=>a.distance-b.distance);
-    const neighborhood=ranked.slice(0,Math.min(36,ranked.length));
+    const neighborhood=ranked.slice(0,Math.min(24,ranked.length));
     neighborhood.sort((a,b)=>a.weighted-b.weighted);
 
     const picked=[], artists=new Set();
@@ -322,7 +333,7 @@
     renderContenders();
     renderLivePreview();
     renderMapPositionCopy();
-    $('#curationSub').textContent=`A custom ${contenders.length}-record crate from this part of the map.`;
+    $('#curationSub').textContent=`Three records Claritza would pull from this part of the map.`;
   }
 
   function qualitative(k, v){
@@ -395,7 +406,7 @@
       root.innerHTML='<div class="lp-label">Currently surfacing</div><div class="small muted">No records match the current filter.</div>';
       return;
     }
-    root.innerHTML=`<div class="lp-label">Currently surfacing</div><div class="lp-rail">${contenders.slice(0,Math.min(5,contenders.length)).map(r=>`<div class="lp-item">${recordCover(r,'tiny-cover')}<div><b>${escapeHtml(r.artist)}</b><span>${escapeHtml(r.title)}</span></div></div>`).join('')}</div>`;
+    root.innerHTML=`<div class="lp-label">Currently surfacing</div><div class="lp-rail">${contenders.slice(0,Math.min(3,contenders.length)).map(r=>`<div class="lp-item">${recordCover(r,'tiny-cover')}<div><b>${escapeHtml(r.artist)}</b><span>${escapeHtml(r.title)}</span></div></div>`).join('')}</div>`;
   }
 
   function renderContenderDetail(){
@@ -705,10 +716,6 @@
     map.addEventListener('pointerdown',e=>{mapPointerActive=true;map.setPointerCapture?.(e.pointerId);setMoodFromPointer(e);});
     map.addEventListener('pointermove',e=>{if(mapPointerActive)setMoodFromPointer(e);});
     map.addEventListener('pointerup',()=>mapPointerActive=false); map.addEventListener('pointercancel',()=>mapPointerActive=false);
-
-    $$('.suggestion-count').forEach(b=>b.addEventListener('click',()=>{
-      suggestionCount=Number(b.dataset.count);$$('.suggestion-count').forEach(x=>x.classList.toggle('active',x===b));nonce++;generateContenders();
-    }));
     $('#reshuffle').addEventListener('click',()=>{nonce++;generateContenders();});
     $$('.holiday-mode').forEach(btn=>btn.addEventListener('click',()=>setHolidayMode(btn.dataset.holiday)));
 

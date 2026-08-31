@@ -73,7 +73,17 @@ After committing them, the repository is ready to connect to Vercel as a plain s
 ## v0.4 — iPad listening console
 
 - Home becomes a two-column console on iPad/desktop: matrix and controls on the left; live contender list and the selected-record explanation on the right.
-- Default 7-record picks are visible alongside the matrix without page scrolling on typical iPad viewports.
+- Three curated picks are visible alongside the matrix without page scrolling on typical iPad viewports.
 - Phones and narrow browser windows keep the stacked layout.
 - Exact cover art, when available from the lightweight Discogs enrichment endpoint, appears in contender rows, Collection, Party Crate, and directly on the mood matrix. Current contenders are enlarged on the map.
 - Cover metadata is cached locally after retrieval; Claritza does not need to call Discogs every time you move around the matrix.
+
+
+## v0.5 — Concierge pass
+
+- Home recommendations reduced from 7 to a fixed 3.
+- Holiday mode moved beneath the X/Y map controls and reframed as an optional listening preference.
+- Matrix points receive small deterministic album/axis offsets so dense score clusters spread out.
+- The same effective positions are used in recommendation distance, so the spacing changes curation rather than merely the drawing.
+- Recommendation neighborhood tightened for more localized, distinct picks as you move around the map.
+- iPad layout remains split-screen with matrix, three picks, and rationale visible together.

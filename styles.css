@@ -279,3 +279,44 @@ h3{margin:0;font-size:21px;letter-spacing:-.015em}
   .screen[data-screen="home"] #contenderDetail{max-height:190px}
   .screen[data-screen="home"] .quick-grid{margin-top:7px}
 }
+
+
+/* v0.5 — quieter concierge home */
+.preference-row{
+  display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:10px;
+  margin-top:10px;padding:8px 10px;border-top:1px solid rgba(255,255,255,.07);border-bottom:1px solid rgba(255,255,255,.07);
+}
+.preference-copy{display:flex;align-items:baseline;gap:7px;white-space:nowrap}
+.preference-kicker{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:800}
+.preference-title{font-size:12px;font-weight:850}
+.preference-row .holiday-segmented{margin:0;gap:3px}
+.preference-row .seg{min-height:32px;padding:4px 9px;font-size:11px;border-radius:999px;background:transparent}
+.preference-row .seg.active{background:rgba(242,140,40,.12)}
+.preference-help{font-size:11px;color:var(--muted);text-align:right}
+
+@media (min-width:900px){
+  .screen[data-screen="home"].active{
+    grid-template-areas:
+      "title railhead"
+      "sub railhead"
+      "axes rail"
+      "holiday rail"
+      "map rail"
+      "mapfooter detail"
+      "quick quick";
+    grid-template-rows:auto auto auto auto minmax(350px,49vh) auto auto;
+  }
+  .screen[data-screen="home"] > .compact-home-row{grid-area:holiday;margin:0}
+  .screen[data-screen="home"] .preference-row{padding:5px 3px 6px;border-top:0;border-bottom:1px solid rgba(255,255,255,.07)}
+  .screen[data-screen="home"] .preference-help{text-align:left}
+  .screen[data-screen="home"] .carousel{overflow-y:visible}
+  .screen[data-screen="home"] .contender{min-height:76px;padding:8px 9px}
+  .screen[data-screen="home"] .contender .cover{width:62px;height:62px}
+  .screen[data-screen="home"] .contender{grid-template-columns:62px minmax(0,1fr)}
+  .screen[data-screen="home"] #contenderDetail{align-self:start}
+}
+@media(max-width:700px){
+  .preference-row{grid-template-columns:1fr;gap:6px}
+  .preference-help{text-align:left}
+  .preference-copy{justify-content:space-between}
+}

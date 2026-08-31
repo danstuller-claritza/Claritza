@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111318">
 <title>Claritza — Your in-home DJ & music curator</title>
-<link rel="manifest" href="manifest.webmanifest?v=0.4">
+<link rel="manifest" href="manifest.webmanifest?v=0.5">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="styles.css?v=0.4">
+<link rel="stylesheet" href="styles.css?v=0.5">
 </head>
 <body>
 <div class="app" id="app">
@@ -22,19 +22,7 @@
   <main>
     <section class="screen active" data-screen="home">
       <h2 id="homeQuestion">What do you want to listen to today?</h2>
-      <div class="sub">Pick two dimensions and touch the map. Claritza will immediately dig out a small crate of contenders.</div>
-      <div class="toolbar-row compact-home-row">
-        <div class="panel holiday-panel">
-          <div class="label">Holiday music</div>
-          <div class="segmented holiday-segmented" aria-label="Holiday music mode">
-            <button class="seg holiday-mode active" data-holiday="exclude">Exclude</button>
-            <button class="seg holiday-mode" data-holiday="mix">Mix it in</button>
-            <button class="seg holiday-mode" data-holiday="only">Holiday only</button>
-          </div>
-          <div class="direction" id="holidayHelp">Exclude holiday records unless you explicitly want them.</div>
-        </div>
-      </div>
-
+      <div class="sub">Give Claritza a direction. She’ll narrow the room to three records worth considering.</div>
       <div class="grid2" style="margin-top:16px">
         <div class="panel axis-control">
           <div class="label">Across the map</div>
@@ -61,6 +49,19 @@
         </div>
       </div>
 
+      <div class="compact-home-row preference-row" aria-label="Listening preferences">
+        <div class="preference-copy">
+          <span class="preference-kicker">Optional preference</span>
+          <span class="preference-title">Holiday music?</span>
+        </div>
+        <div class="segmented holiday-segmented" aria-label="Holiday music preference">
+          <button class="seg holiday-mode active" data-holiday="exclude">No holiday</button>
+          <button class="seg holiday-mode" data-holiday="mix">Open to it</button>
+          <button class="seg holiday-mode" data-holiday="only">Holiday only</button>
+        </div>
+        <div class="preference-help" id="holidayHelp">Keep seasonal records out of the mix.</div>
+      </div>
+
       <div class="mood-map" id="moodMap" aria-label="Interactive record mood map">
         <div class="map-grid" style="left:25%;top:0;bottom:0;width:1px"></div>
         <div class="map-grid" style="left:50%;top:0;bottom:0;width:1px"></div>
@@ -77,18 +78,13 @@
       </div>
 
       <div class="map-footer">
-        <div><b id="mapPosition">Well known · fairly energetic</b><div class="small muted">Tap or drag anywhere and the contenders change immediately.</div></div>
-        <div class="segmented" aria-label="Number of suggestions">
-          <button class="seg suggestion-count" data-count="5">5</button>
-          <button class="seg suggestion-count active" data-count="7">7</button>
-          <button class="seg suggestion-count" data-count="10">10</button>
-        </div>
+        <div><b id="mapPosition">Well known · fairly energetic</b><div class="small muted">Move around the map and Claritza will quietly revise her three picks.</div></div>
       </div>
 
       <div class="live-preview panel" id="livePreview"></div>
 
       <div class="section-head section-head-tight">
-        <div><h3>Claritza pulled these</h3><div class="small muted" id="curationSub">A custom 7-record crate from this part of the map.</div></div>
+        <div><h3>Three worth a spin</h3><div class="small muted" id="curationSub">Three records Claritza would pull from this part of the map.</div></div>
         <button class="btn" id="reshuffle">Reshuffle nearby</button>
       </div>
       <div class="carousel" id="contenderCarousel" aria-live="polite"></div>
@@ -112,8 +108,8 @@
               <div class="small muted" id="partyHolidaySummary">Using the same holiday filter as Home.</div>
             </div>
             <div class="segmented holiday-segmented" aria-label="Holiday music mode for party crate">
-              <button class="seg holiday-mode active" data-holiday="exclude">Exclude</button>
-              <button class="seg holiday-mode" data-holiday="mix">Mix it in</button>
+              <button class="seg holiday-mode active" data-holiday="exclude">No holiday</button>
+              <button class="seg holiday-mode" data-holiday="mix">Open to it</button>
               <button class="seg holiday-mode" data-holiday="only">Holiday only</button>
             </div>
           </div>
@@ -146,8 +142,8 @@
         <div class="panel holiday-panel slim">
           <div class="label">Holiday music</div>
           <div class="segmented holiday-segmented" aria-label="Holiday music mode for collection">
-            <button class="seg holiday-mode active" data-holiday="exclude">Exclude</button>
-            <button class="seg holiday-mode" data-holiday="mix">Mix it in</button>
+            <button class="seg holiday-mode active" data-holiday="exclude">No holiday</button>
+            <button class="seg holiday-mode" data-holiday="mix">Open to it</button>
             <button class="seg holiday-mode" data-holiday="only">Holiday only</button>
           </div>
         </div>
@@ -192,7 +188,7 @@
 
     <section class="screen" data-screen="settings">
       <h2>Settings & test tools</h2>
-      <div class="sub">Claritza v0.4 · This build keeps Claritza-specific data on this device. Your Discogs CSV remains the collection source.</div>
+      <div class="sub">Claritza v0.5 · This build keeps Claritza-specific data on this device. Your Discogs CSV remains the collection source.</div>
       <div class="settings-grid">
         <div class="panel settings-card"><h3>Starter music profiles</h3><p>Danceability, familiarity, warmth and eclecticness are starter estimates, not Discogs facts. Tap “Tune Claritza” on any record to correct them as you test.</p><div class="notice">This is deliberate: the app should learn your collection rather than hide subjective scores behind a black box.</div></div>
         <div class="panel settings-card"><h3>Update the collection</h3><p>Import a newer Discogs CSV later. Claritza will keep your local listening history and profile edits when release IDs match.</p><input class="input" type="file" id="csvImport" accept=".csv,text/csv"><div class="small muted" id="importStatus" style="margin-top:7px"></div></div>
@@ -239,7 +235,7 @@
     if (!response.ok) throw new Error('Collection failed to load');
     window.CLARITZA_COLLECTION = await response.json();
     const script = document.createElement('script');
-    script.src = 'app.js?v=0.4';
+    script.src = 'app.js?v=0.5';
     script.defer = true;
     document.body.appendChild(script);
   } catch (error) {
