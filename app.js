@@ -168,7 +168,7 @@
     const status=$('#discogsStatus');
     const last=Number(safeGet(STORAGE.discogsMetaAt, 0))||0;
     if(!force && Object.keys(discogsMeta).length && Date.now()-last < 24*60*60*1000){
-      if(status) status.textContent=`${Object.keys(discogsMeta).length} cover records cached on this device.`;
+      if(status) status.textContent=`${Object.keys(discogsMeta).length} exact Discogs covers cached on this device.`;
       return;
     }
     if(status) status.textContent='Loading exact Discogs cover art…';
@@ -181,7 +181,8 @@
       safeSet(STORAGE.discogsMetaAt,Date.now());
       collection=buildCollection(Array.isArray(imported)&&imported.length?imported:BASE_COLLECTION);
       populateFilters(); syncHolidayControls(); nonce++; generateContenders(); refreshCollectionView(); renderListening(); buildParty();
-      if(status) status.textContent=`Loaded cover art for ${Object.keys(discogsMeta).length} records${data.username?` from @${data.username}`:''}.`;
+      if(status) status.textContent=`Loaded and cached exact cover art for ${Object.keys(discogsMeta).length} records${data.username?` from @${data.username}`:''}.`;
+      toast(`Cover art ready for ${Object.keys(discogsMeta).length} records`);
     }catch(err){
       if(status) status.textContent=String(err.message||err).includes('DISCOGS_TOKEN')
         ? 'Cover art is ready; add DISCOGS_TOKEN in Vercel to connect it.'

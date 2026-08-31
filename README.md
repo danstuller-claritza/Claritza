@@ -60,3 +60,20 @@ After committing them, the repository is ready to connect to Vercel as a plain s
 
 - Replaced the temporary app icon/header logo with the uploaded orange Claritza logo asset.
 - The same logo now appears in the app header, Apple touch icon, and PWA manifest icons.
+
+
+## v0.3.2 runtime fix
+- Restored collection edit/clone/cover helpers accidentally dropped in v0.3.
+- Fixed initialization ordering for holiday detection.
+- Holiday filtering now changes the records actually drawn on the matrix.
+- Discogs genre/style metadata can also identify Holiday records once artwork metadata is connected.
+- Manual Holiday/Not holiday overrides immediately update the matrix and party pool.
+
+
+## v0.4 — iPad listening console
+
+- Home becomes a two-column console on iPad/desktop: matrix and controls on the left; live contender list and the selected-record explanation on the right.
+- Default 7-record picks are visible alongside the matrix without page scrolling on typical iPad viewports.
+- Phones and narrow browser windows keep the stacked layout.
+- Exact cover art, when available from the lightweight Discogs enrichment endpoint, appears in contender rows, Collection, Party Crate, and directly on the mood matrix. Current contenders are enlarged on the map.
+- Cover metadata is cached locally after retrieval; Claritza does not need to call Discogs every time you move around the matrix.

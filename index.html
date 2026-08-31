@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111318">
 <title>Claritza — Your in-home DJ & music curator</title>
-<link rel="manifest" href="manifest.webmanifest?v=0.2.1">
+<link rel="manifest" href="manifest.webmanifest?v=0.4">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="styles.css?v=0.2.1">
+<link rel="stylesheet" href="styles.css?v=0.4">
 </head>
 <body>
 <div class="app" id="app">
@@ -192,12 +192,12 @@
 
     <section class="screen" data-screen="settings">
       <h2>Settings & test tools</h2>
-      <div class="sub">Claritza v0.2.1 · This build keeps Claritza-specific data on this device. Your Discogs CSV remains the collection source.</div>
+      <div class="sub">Claritza v0.4 · This build keeps Claritza-specific data on this device. Your Discogs CSV remains the collection source.</div>
       <div class="settings-grid">
         <div class="panel settings-card"><h3>Starter music profiles</h3><p>Danceability, familiarity, warmth and eclecticness are starter estimates, not Discogs facts. Tap “Tune Claritza” on any record to correct them as you test.</p><div class="notice">This is deliberate: the app should learn your collection rather than hide subjective scores behind a black box.</div></div>
         <div class="panel settings-card"><h3>Update the collection</h3><p>Import a newer Discogs CSV later. Claritza will keep your local listening history and profile edits when release IDs match.</p><input class="input" type="file" id="csvImport" accept=".csv,text/csv"><div class="small muted" id="importStatus" style="margin-top:7px"></div></div>
         <div class="panel settings-card"><h3>Back up your Claritza data</h3><p>Export listening history and any profile edits so you can move them to another device.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="exportData">Export backup</button><label class="btn" style="display:inline-flex;align-items:center">Import backup<input type="file" id="backupImport" accept=".json" hidden></label></div></div>
-        <div class="panel settings-card"><h3>Discogs artwork</h3><p>Claritza can securely pull the exact cover image tied to each release in your Discogs collection. The token stays in Vercel and is never exposed in browser code.</p><div class="small muted" id="discogsStatus">Checking artwork connection…</div><button class="btn" id="refreshDiscogsArt" style="margin-top:10px">Refresh cover art</button><div class="tiny muted" style="margin-top:10px">Cover data provided by <a href="https://www.discogs.com" target="_blank" rel="noreferrer">Discogs</a>.</div></div>
+        <div class="panel settings-card"><h3>Discogs artwork</h3><p>Claritza can securely pull the exact cover image tied to each release in your Discogs collection. The token stays in Vercel and is never exposed in browser code.</p><div class="small muted" id="discogsStatus">Checking artwork connection…</div><button class="btn" id="refreshDiscogsArt" style="margin-top:10px">Load / refresh cover art</button><div class="tiny muted" style="margin-top:10px">Cover data provided by <a href="https://www.discogs.com" target="_blank" rel="noreferrer">Discogs</a>.</div></div>
       </div>
       <div class="panel settings-card" style="margin-top:12px"><h3>Reset local test data</h3><p>This clears listening history and your score/profile edits on this device. It does not touch Discogs.</p><button class="btn danger" id="resetLocal">Reset local Claritza data</button></div>
     </section>
@@ -239,7 +239,7 @@
     if (!response.ok) throw new Error('Collection failed to load');
     window.CLARITZA_COLLECTION = await response.json();
     const script = document.createElement('script');
-    script.src = 'app.js?v=0.2.1';
+    script.src = 'app.js?v=0.4';
     script.defer = true;
     document.body.appendChild(script);
   } catch (error) {

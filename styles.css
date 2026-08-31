@@ -140,3 +140,142 @@ h3{margin:0;font-size:21px;letter-spacing:-.015em}
 
 .map-filter-count{position:absolute;z-index:7;left:10px;top:10px;border:1px solid rgba(255,255,255,.14);background:rgba(18,21,27,.78);backdrop-filter:blur(8px);border-radius:999px;padding:4px 7px;font-size:9px;font-weight:800;color:var(--muted);pointer-events:none}
 .discogs-credit{font-size:9px;color:var(--muted);margin-top:3px}
+
+
+/* v0.4 — iPad / desktop listening console */
+@media (min-width: 900px) {
+  .app{max-width:1380px;padding:12px 18px 88px}
+  .topbar{align-items:center;margin-bottom:12px}
+  .brand-logo{width:48px;height:48px}
+  .brand h1{font-size:30px}
+  .tagline{margin-top:4px;min-height:20px;font-size:14px}
+
+  .screen[data-screen="home"].active{
+    display:grid;
+    grid-template-columns:minmax(0,1.58fr) minmax(330px,.86fr);
+    grid-template-areas:
+      "title railhead"
+      "sub railhead"
+      "holiday rail"
+      "axes rail"
+      "map rail"
+      "mapfooter detail"
+      "quick quick";
+    grid-template-rows:auto auto auto auto minmax(330px,46vh) auto auto;
+    column-gap:14px;
+    row-gap:9px;
+    align-items:stretch;
+  }
+  .screen[data-screen="home"] > h2{grid-area:title;font-size:clamp(29px,3.2vw,40px);align-self:end}
+  .screen[data-screen="home"] > .sub{grid-area:sub;margin:0;font-size:14px}
+  .screen[data-screen="home"] > .compact-home-row{grid-area:holiday;margin:0}
+  .screen[data-screen="home"] > .grid2{grid-area:axes;margin:0!important;gap:8px}
+  .screen[data-screen="home"] > .mood-map{grid-area:map;margin:0;min-height:330px;height:100%;aspect-ratio:auto;border-radius:20px}
+  .screen[data-screen="home"] > .map-footer{grid-area:mapfooter;margin:0;align-self:start}
+  .screen[data-screen="home"] > .live-preview{display:none}
+  .screen[data-screen="home"] > .section-head{grid-area:railhead;margin:0;align-self:end;padding:0 2px 2px}
+  .screen[data-screen="home"] > .carousel{grid-area:rail}
+  .screen[data-screen="home"] > #contenderDetail{grid-area:detail}
+  .screen[data-screen="home"] > .quick-grid{grid-area:quick;margin-top:12px}
+
+  .holiday-panel{padding:9px 11px;min-width:0;width:100%}
+  .holiday-panel .holiday-segmented{margin-top:5px}
+  .holiday-panel #holidayHelp{margin-top:5px;font-size:11px}
+  .axis-control{padding:9px 10px;border-radius:14px}
+  .axis-control .select{min-height:38px;padding:6px 9px}
+  .axis-control .direction{margin-top:4px;font-size:11px}
+
+  .screen[data-screen="home"] .section-head h3{font-size:19px}
+  .screen[data-screen="home"] .section-head .small{font-size:11px}
+  .screen[data-screen="home"] #reshuffle{min-height:36px;padding:6px 9px;font-size:12px}
+
+  .screen[data-screen="home"] .carousel{
+    display:grid;
+    grid-auto-flow:row;
+    grid-template-columns:1fr;
+    grid-auto-columns:unset;
+    align-content:start;
+    gap:6px;
+    overflow-x:hidden;
+    overflow-y:auto;
+    scroll-snap-type:none;
+    padding:0 2px 1px;
+    min-height:0;
+    scrollbar-width:thin;
+  }
+  .screen[data-screen="home"] .contender{
+    scroll-snap-align:none;
+    display:grid;
+    grid-template-columns:54px minmax(0,1fr);
+    grid-template-rows:auto auto;
+    column-gap:9px;
+    align-items:center;
+    min-height:64px;
+    padding:6px 8px;
+    border-radius:13px;
+  }
+  .screen[data-screen="home"] .contender .cover{
+    grid-column:1;
+    grid-row:1 / 3;
+    width:54px;
+    height:54px;
+    aspect-ratio:1;
+    border-radius:7px;
+  }
+  .screen[data-screen="home"] .contender .cover-fallback{padding:6px}
+  .screen[data-screen="home"] .contender .cover-fallback .a{font-size:6px}
+  .screen[data-screen="home"] .contender .cover-fallback .t{font-size:9px}
+  .screen[data-screen="home"] .contender .cover-fallback .y{font-size:7px}
+  .screen[data-screen="home"] .contender .ctitle{
+    grid-column:2;grid-row:1;margin:0;font-size:13px;align-self:end;
+  }
+  .screen[data-screen="home"] .contender .cartist{
+    grid-column:2;grid-row:2;font-size:11px;align-self:start;
+  }
+  .screen[data-screen="home"] .contender .reason-snippet{display:none}
+  .screen[data-screen="home"] .contender.selected{
+    border-color:var(--accent);
+    box-shadow:inset 3px 0 0 var(--accent);
+  }
+
+  .screen[data-screen="home"] #contenderDetail{
+    margin:0;
+    padding:11px 12px;
+    border-radius:15px;
+    align-self:start;
+    max-height:235px;
+    overflow:auto;
+  }
+  .screen[data-screen="home"] #contenderDetail .detail-title{font-size:17px}
+  .screen[data-screen="home"] #contenderDetail .detail-top{gap:9px}
+  .screen[data-screen="home"] #contenderDetail .tags{gap:4px}
+  .screen[data-screen="home"] #contenderDetail .tag{padding:3px 6px;font-size:9px}
+  .screen[data-screen="home"] #contenderDetail .why{margin-top:9px;padding-left:9px;font-size:12px}
+  .screen[data-screen="home"] #contenderDetail .heads-up{margin-top:8px;padding:8px;font-size:11px}
+  .screen[data-screen="home"] #contenderDetail .detail-actions{margin-top:8px;gap:5px}
+  .screen[data-screen="home"] #contenderDetail .detail-actions .btn{min-height:32px;padding:5px 8px;font-size:10px}
+
+  .screen[data-screen="home"] .map-record{width:17px;height:17px;opacity:.22}
+  .screen[data-screen="home"] .map-record.near{width:20px;height:20px;opacity:.78}
+  .screen[data-screen="home"] .map-record.contender{width:30px;height:30px;opacity:1;border-width:2px;box-shadow:0 4px 12px rgba(0,0,0,.38)}
+  .screen[data-screen="home"] .map-record.contender img{filter:saturate(1.12) contrast(1.04)}
+  .screen[data-screen="home"] .target{width:42px;height:42px;font-size:17px}
+  .screen[data-screen="home"] .map-filter-count{font-size:9px}
+  .screen[data-screen="home"] .map-footer{font-size:13px}
+  .screen[data-screen="home"] .map-footer .small{font-size:11px}
+  .screen[data-screen="home"] .seg{min-height:34px;padding:5px 9px;font-size:12px}
+
+  .screen[data-screen="home"] .quick{min-height:78px;padding:12px}
+  .screen[data-screen="home"] .quick b{font-size:15px}
+  .screen[data-screen="home"] .quick p{font-size:11px;margin-top:3px}
+}
+
+/* Slightly tighter treatment for common landscape iPads. */
+@media (min-width:900px) and (max-height:820px) {
+  .screen[data-screen="home"].active{grid-template-rows:auto auto auto auto minmax(300px,41vh) auto auto;row-gap:7px}
+  .screen[data-screen="home"] > h2{font-size:30px}
+  .screen[data-screen="home"] .contender{min-height:57px;grid-template-columns:47px minmax(0,1fr);padding:5px 7px}
+  .screen[data-screen="home"] .contender .cover{width:47px;height:47px}
+  .screen[data-screen="home"] #contenderDetail{max-height:190px}
+  .screen[data-screen="home"] .quick-grid{margin-top:7px}
+}
